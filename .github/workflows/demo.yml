@@ -1,0 +1,43 @@
+name: Demo checkup
+
+# Check this repository on main and print the terminal report as a step summary.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  demo:
+    name: RepoDoctor demo
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run RepoDoctor and write step summary
+        shell: bash
+        run: |
+          set +e
+          node bin/repodoctor.js . --no-color --fail-under 0 | tee repodoctor-output.txt
+          status=${PIPESTATUS[0]}
+          set -e
+          {
+            echo '## RepoDoctor checkup'
+            echo ''
+            echo '```text'
+            cat repodoctor-output.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit "$status"

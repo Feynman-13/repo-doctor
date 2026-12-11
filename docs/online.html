@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Online checkup — RepoDoctor</title>
+<meta name="description" content="Run the RepoDoctor health check against any public GitHub repository, right in your browser.">
+<style>
+:root{
+  --bg:#070d0a;--bg2:#0a1310;--panel:#0e1a15;--panel2:#12231c;
+  --line:#1d3428;--line2:#2a5139;--text:#e8f4ec;--muted:#9ab8a6;--dim:#6f907b;
+  --mint:#56d364;--mint-hi:#8ff0a4;--mint-lo:#2ea043;--red:#f85149;--amber:#e3b341;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+  --r:16px;--maxw:960px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--sans);line-height:1.6;-webkit-font-smoothing:antialiased;
+  background-image:radial-gradient(760px 380px at 82% -10%,rgba(46,160,67,.15),transparent 65%),radial-gradient(520px 360px at 4% 105%,rgba(46,160,67,.07),transparent 70%)}
+a{color:var(--mint-hi);text-decoration:none}
+a:hover{text-decoration:underline}
+svg{display:block}
+.icon{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+:focus-visible{outline:2px solid var(--mint-hi);outline-offset:3px;border-radius:4px}
+.wrap{width:min(100% - 40px,var(--maxw));margin-inline:auto}
+.site-head{position:sticky;top:0;z-index:20;background:rgba(7,13,10,.86);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+.head-in{display:flex;align-items:center;gap:14px;height:68px}
+.brand{display:flex;align-items:center;gap:10px;color:var(--text);font-weight:750;font-size:18px;letter-spacing:-.3px}
+.brand:hover{text-decoration:none}
+.brand-mark{width:34px;height:34px;border-radius:10px;background:linear-gradient(145deg,#122c20,#08130f);border:1px solid var(--line2);display:grid;place-items:center;color:var(--mint-hi)}
+.brand-mark svg{width:22px;height:22px}
+.back{margin-left:auto;font-size:13.5px;color:var(--muted);display:inline-flex;align-items:center;gap:7px}
+.back:hover{color:var(--mint-hi)}
+
+.intro{padding:52px 0 22px;text-align:center}
+.eyebrow{display:inline-flex;align-items:center;gap:9px;font-size:11.5px;font-weight:750;letter-spacing:.1em;text-transform:uppercase;color:var(--mint-hi);background:rgba(46,160,67,.1);border:1px solid rgba(86,211,100,.28);padding:7px 12px;border-radius:999px}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--mint);box-shadow:0 0 0 4px rgba(86,211,100,.15)}
+h1{font-size:clamp(31px,4.4vw,48px);letter-spacing:-.04em;line-height:1.12;margin:18px 0 10px;font-weight:800}
+.intro p{color:var(--muted);margin:0 auto;max-width:620px;font-size:16px}
+
+.card{background:linear-gradient(160deg,rgba(18,35,28,.9),rgba(10,19,15,.94));border:1px solid var(--line2);border-radius:20px;padding:26px;margin:14px 0 26px;box-shadow:0 24px 60px rgba(0,0,0,.35)}
+.field{display:block;margin-bottom:18px}
+.field>span{display:block;font-size:12.5px;font-weight:700;letter-spacing:.03em;color:var(--muted);margin-bottom:8px}
+.field .hint{font-weight:400;color:var(--dim);letter-spacing:0}
+.row{display:flex;gap:12px;align-items:stretch}
+input[type=text],input[type=password]{flex:1;min-width:0;background:#0a1410;border:1px solid var(--line2);color:var(--text);border-radius:11px;padding:13px 15px;font:15px/1.4 var(--mono)}
+input::placeholder{color:#547464}
+input:focus{border-color:var(--mint);outline:none;box-shadow:0 0 0 3px rgba(86,211,100,.12)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;padding:0 22px;border-radius:11px;border:1px solid transparent;font-weight:750;font-size:14.5px;cursor:pointer;white-space:nowrap}
+.btn-primary{background:linear-gradient(180deg,#5fd16e,#2ea043);color:#04140a;border-color:#3fbf52}
+.btn-primary:hover:not(:disabled){color:#04140a;background:linear-gradient(180deg,#72e07f,#35b04a)}
+.btn:disabled{opacity:.65;cursor:wait}
+.spin{width:15px;height:15px;border:2px solid rgba(4,20,10,.35);border-top-color:#04140a;border-radius:50%;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.advanced{border-top:1px solid var(--line);margin-top:6px;padding-top:18px}
+.advanced summary{cursor:pointer;color:var(--muted);font-size:13.5px;display:flex;align-items:center;gap:8px;list-style:none}
+.advanced summary::-webkit-details-marker{display:none}
+.advanced summary:after{content:"+";margin-left:auto;color:var(--mint);font-size:18px}
+.advanced[open] summary:after{content:"\2212"}
+.advanced p{font-size:12.5px;color:var(--dim);margin:12px 0 0}
+.note{font-size:12.5px;color:var(--dim);margin-top:16px;display:flex;gap:8px;align-items:flex-start}
+
+.status{min-height:24px;margin:0 0 14px;font-size:13px;color:var(--muted);display:flex;align-items:center;gap:9px}
+.status .pulse{width:8px;height:8px;border-radius:50%;background:var(--mint);animation:blink 1s ease-in-out infinite}
+@keyframes blink{50%{opacity:.25}}
+.alert{border:1px solid var(--line2);border-radius:13px;padding:17px 19px;margin:0 0 24px;background:var(--panel);font-size:14px;color:var(--muted)}
+.alert.error{border-color:rgba(248,81,73,.45);background:rgba(248,81,73,.07);color:#ffc9c6}
+.alert.warn{border-color:rgba(227,179,65,.4);background:rgba(227,179,65,.07);color:#f0dca6}
+.alert strong{color:var(--text)}
+.alert code{font-family:var(--mono);color:var(--mint-hi);background:rgba(46,160,67,.1);border:1px solid var(--line);border-radius:5px;padding:1px 5px;font-size:.92em}
+.alert p{margin:8px 0 0}
+
+.report-tools{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0 0 12px}
+.report-tools h2{font-size:15px;margin:0;color:var(--muted);font-weight:650}
+.tool-btn{border:1px solid var(--line2);background:var(--panel2);color:var(--muted);border-radius:9px;padding:7px 12px;font-size:12.5px;cursor:pointer;margin-left:auto}
+.tool-btn:hover{color:var(--mint-hi);border-color:var(--mint)}
+.report-host{background:var(--panel);border:1px solid var(--line2);border-radius:var(--r);padding:14px;min-height:120px;margin-bottom:50px}
+.report-host:empty{display:none}
+.report-host iframe{display:block;width:100%;height:840px;border:0;border-radius:10px;background:#f6f8fb}
+footer{border-top:1px solid var(--line);padding:30px 0 46px;color:var(--dim);font-size:13px}
+.foot{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.foot-links{display:flex;gap:18px;margin-left:auto;flex-wrap:wrap}
+.foot-links a{color:var(--dim)}
+.foot-links a:hover{color:var(--mint-hi)}
+@media(max-width:620px){
+  .wrap{width:min(100% - 28px,var(--maxw))}
+  .row{flex-direction:column}
+  .btn{width:100%;padding:13px 20px}
+  .card{padding:20px}
+  .intro{padding-top:38px}
+  .tool-btn{margin-left:0}
+}
+@media(prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*:before,*:after{animation-duration:.001ms!important;animation-delay:0s!important;transition-duration:.001ms!important}
+}
+</style>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="i-stetho" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3v6a6 6 0 0 0 12 0V3"/><path d="M12 15v2a4 4 0 0 0 8 0v-1"/><circle cx="20" cy="14" r="2"/><path d="M3 3h3M18 3h3"/></g></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></g></symbol>
+</svg>
+
+<header class="site-head">
+  <div class="wrap head-in">
+    <a class="brand" href="index.html" aria-label="RepoDoctor home"><span class="brand-mark"><svg class="icon" aria-hidden="true"><use href="#i-stetho"/></svg></span><span>RepoDoctor</span></a>
+    <a class="back" href="index.html">Back to home <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+  </div>
+</header>
+
+<main>
+  <div class="wrap">
+    <div class="intro">
+      <span class="eyebrow"><span class="dot"></span> Browser checkup · Public GitHub repositories</span>
+      <h1>Run a checkup, right here.</h1>
+      <p>The same 28 checks the CLI runs, executed in your browser against GitHub's public API. No install, no account, no data collected by us.</p>
+    </div>
+
+    <form class="card" id="check-form" novalidate>
+      <label class="field" for="repo">
+        <span>Repository <span class="hint">— enter <code>owner/repo</code> or a GitHub URL</span></span>
+        <input type="text" id="repo" name="repo" placeholder="Feynman-13/repo-doctor" autocomplete="off" spellcheck="false" required>
+      </label>
+
+      <div class="row">
+        <button class="btn btn-primary" type="submit" id="run-btn"><svg class="icon" aria-hidden="true"><use href="#i-stetho"/></svg><span id="run-label">Run checkup</span></button>
+      </div>
+
+      <details class="advanced">
+        <summary><svg class="icon" aria-hidden="true"><use href="#i-lock"/></svg> Optional personal access token</summary>
+        <label class="field" for="token" style="margin-top:16px">
+          <span>Token <span class="hint">— optional</span></span>
+          <input type="password" id="token" name="token" placeholder="ghp_…" autocomplete="off" spellcheck="false">
+        </label>
+        <p>The token is held only in this page's memory for the duration of the check. It is sent to <code>api.github.com</code> alone — never stored, logged or forwarded. Use one to raise the anonymous 60 requests/hour limit or to check a private repository you can access.</p>
+      </details>
+
+      <div class="note"><svg class="icon" aria-hidden="true"><use href="#i-lock"/></svg><span>Everything runs locally in your browser. Apart from requests to GitHub, this page makes no network calls and sets no cookies.</span></div>
+    </form>
+
+    <div class="status" id="status" aria-live="polite"></div>
+    <div id="alerts" aria-live="assertive"></div>
+
+    <section id="results" hidden>
+      <div class="report-tools">
+        <h2>Your report</h2>
+        <button class="tool-btn" type="button" id="open-tab">Open in new tab</button>
+        <button class="tool-btn" type="button" id="download">Download HTML</button>
+      </div>
+      <div class="report-host" id="report"></div>
+    </section>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap foot">
+    <a class="brand" href="index.html" aria-label="RepoDoctor home"><span class="brand-mark"><svg class="icon" aria-hidden="true"><use href="#i-stetho"/></svg></span><span>RepoDoctor</span></a>
+    <span>© 2026 RepoDoctor · MIT licensed</span>
+    <nav class="foot-links" aria-label="Footer navigation">
+      <a href="index.html">Home</a>
+      <a href="index.html#checks">Check catalog</a>
+      <a href="index.html#faq">FAQ</a>
+      <a href="demo/report.html">Sample report</a>
+    </nav>
+  </div>
+</footer>
+
+<script src="repodoctor.browser.js"></script>
+<script>
+(function(){
+'use strict';
+
+var API='https://api.github.com';
+var RAW='https://raw.githubusercontent.com';
+var MAX_FILES=60;
+var MAX_BYTES=200*1024;
+
+var repoInput=document.getElementById('repo');
+var tokenInput=document.getElementById('token');
+var form=document.getElementById('check-form');
+var btn=document.getElementById('run-btn');
+var labelEl=document.getElementById('run-label');
+var statusEl=document.getElementById('status');
+var alertsEl=document.getElementById('alerts');
+var resultsEl=document.getElementById('results');
+var reportEl=document.getElementById('report');
+var authToken='';
+var lastHtml='';
+
+function Failure(kind,detail){this.kind=kind;this.detail=detail||'';}
+Failure.prototype=Object.create(Error.prototype);
+Failure.prototype.name='Failure';
+
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+
+function setStatus(msg,busy){
+  statusEl.textContent='';
+  if(busy){var p=document.createElement('span');p.className='pulse';statusEl.appendChild(p);}
+  statusEl.appendChild(document.createTextNode(msg||''));
+}
+
+function showAlert(kind,title,html){
+  alertsEl.textContent='';
+  var box=document.createElement('div');box.className='alert '+kind;
+  var strong=document.createElement('strong');strong.textContent=title;box.appendChild(strong);
+  var para=document.createElement('p');para.innerHTML=html;box.appendChild(para);
+  alertsEl.appendChild(box);
+  box.scrollIntoView({behavior:'smooth',block:'center'});
+}
+
+function busy(on){
+  btn.disabled=!!on;
+  labelEl.textContent=on?'Checking…':'Run checkup';
+  var old=btn.querySelector('.spin');
+  if(on&&!old){var s=document.createElement('span');s.className='spin';btn.insertBefore(s,btn.firstChild);}
+  if(!on&&old){old.parentNode.removeChild(old);}
+}
+
+function reqHeaders(){
+  var h={'Accept':'application/vnd.github+json'};
+  if(authToken)h.Authorization='Bearer '+authToken;
+  return h;
+}
+
+function apiGet(url){
+  var target=(url&&url.charAt(0)==='/')?API+url:url;
+  var ctl=new AbortController();
+  var timer=setTimeout(function(){ctl.abort();},20000);
+  return fetch(target,{headers:reqHeaders(),signal:ctl.signal}).then(function(res){
+    clearTimeout(timer);return res;
+  },function(err){clearTimeout(timer);throw err;});
+}
+
+function isRate(res){
+  return res.status===429||((res.status===403)&&res.headers.get('x-ratelimit-remaining')==='0');
+}
+
+function check(res){
+  if(res.ok)return res;
+  if(isRate(res))throw new Failure('rate',res.headers.get('x-ratelimit-reset')||'');
+  if(res.status===401)throw new Failure('auth');
+  if(res.status===404)throw new Failure('notfound');
+  throw new Failure('http',String(res.status));
+}
+
+function softFailure(e){
+  return !(e instanceof Failure&&(e.kind==='rate'||e.kind==='auth'));
+}
+
+async function optionalResponse(url){
+  try{var res=await apiGet(url);check(res);return res;}
+  catch(e){if(!softFailure(e))throw e;return null;}
+}
+
+async function optionalProtection(owner,name,branch){
+  var url='/repos/'+encodeURIComponent(owner)+'/'+encodeURIComponent(name)+'/branches/'+encodeURIComponent(branch)+'/protection';
+  try{
+    var res=await apiGet(url);
+    // Anonymous callers cannot read branch protection: GitHub answers 401,
+    // 403 or 404 depending on the repository. All mean "not verified here".
+    if(res.status===401||res.status===403||res.status===404)return false;
+    check(res);
+    return true;
+  }catch(e){if(!softFailure(e))throw e;return null;}
+}
+
+async function countFromLink(res){
+  var link=res.headers.get('link')||'';
+  var parts=link.split(',');
+  for(var i=0;i<parts.length;i++){
+    if(/rel="last"/.test(parts[i])){
+      var m=parts[i].match(/[?&]page=(\d+)/);
+      if(m)return parseInt(m[1],10)||0;
+    }
+  }
+  var body=await res.json();
+  return Array.isArray(body)?body.length:0;
+}
+
+function importantPaths(tree){
+  var picked=[],seen={},md=0;
+  function take(p){
+    if(seen[p]||picked.length>=MAX_FILES)return;
+    if(p.indexOf('/')===-1&&/\.md$/i.test(p)){md++;if(md>8)return;}
+    seen[p]=1;picked.push(p);
+  }
+  tree.forEach(function(item){
+    if(!item||item.type!=='blob'||typeof item.path!=='string')return;
+    if(typeof item.size==='number'&&item.size>MAX_BYTES)return;
+    var p=item.path;
+    if(p.indexOf('/')===-1){
+      var b=p.toLowerCase();
+      if(/^readme/.test(b)||/^license/.test(b)||/^contributing/.test(b)||/^code_of_conduct/.test(b)||/^security/.test(b)||/^changelog/.test(b)||/\.md$/.test(b)||p==='.gitignore'||p==='.editorconfig'||p==='package.json'||p==='action.yml')take(p);
+    }else if(p==='.github/dependabot.yml'||p.indexOf('.github/workflows/')===0){
+      take(p);
+    }
+  });
+  return picked;
+}
+
+function decodeBase64Utf8(b64){
+  var bin=atob(b64.replace(/\s/g,''));
+  var bytes=new Uint8Array(bin.length);
+  for(var i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
+  if(typeof TextDecoder==='function')return new TextDecoder('utf-8').decode(bytes);
+  return decodeURIComponent(escape(bin));
+}
+
+async function fetchFile(owner,name,ref,path,size){
+  if(typeof size==='number'&&size>MAX_BYTES)return null;
+  var seg=path.split('/').map(encodeURIComponent).join('/');
+  var base='/repos/'+encodeURIComponent(owner)+'/'+encodeURIComponent(name);
+  if(authToken){
+    try{
+      var url=base+'/contents/'+seg+'?ref='+encodeURIComponent(ref);
+      var res=await apiGet(url);check(res);var j=await res.json();
+      if(!j||j.type!=='file'||typeof j.content!=='string')return null;
+      var text=decodeBase64Utf8(j.content);
+      if(text.length>MAX_BYTES)return null;
+      return {path:path,size:typeof j.size==='number'?j.size:text.length,content:text};
+    }catch(e){if(!softFailure(e))throw e;return null;}
+  }
+  try{
+    var res2=await apiGet(RAW+'/'+encodeURIComponent(owner)+'/'+encodeURIComponent(name)+'/'+encodeURIComponent(ref)+'/'+seg);
+    if(!res2.ok)return null;
+    var body=await res2.text();
+    if(!body||body.length>MAX_BYTES)return null;
+    return {path:path,size:body.length,content:body};
+  }catch(e){return null;}
+}
+
+function mapLimit(items,limit,fn){
+  var out=new Array(items.length),i=0;
+  function worker(){
+    if(i>=items.length)return Promise.resolve();
+    var idx=i++;
+    return Promise.resolve().then(function(){return fn(items[idx],idx);}).then(function(v){out[idx]=v;return worker();});
+  }
+  var workers=[];
+  for(var k=0;k<Math.min(limit,items.length);k++)workers.push(worker());
+  return Promise.all(workers).then(function(){return out;});
+}
+
+function parseRepo(raw){
+  var s=String(raw||'').trim().replace(/^git\+/,'').replace(/\.git\/?$/i,'').replace(/\/+$/,'');
+  var m=s.match(/github\.com[/:]([^/#?]+)\/([^/#?]+)/i);
+  if(m)return {owner:decodeURIComponent(m[1]),name:decodeURIComponent(m[2])};
+  m=s.match(/^([A-Za-z0-9_.-]+)\/([A-Za-z0-9_.-]+)$/);
+  if(m)return {owner:m[1],name:m[2]};
+  return null;
+}
+async function run(){
+  alertsEl.textContent='';
+  resultsEl.hidden=true;
+  reportEl.textContent='';
+  lastHtml='';
+  var parsed=parseRepo(repoInput.value);
+  if(!parsed){
+    showAlert('error','That repository reference does not look right','Use <code>owner/repo</code> or a GitHub URL such as <code>https://github.com/owner/repo</code>.');
+    repoInput.focus();
+    return;
+  }
+  if(!window.RepoDoctor||typeof RepoDoctor.runChecks!=='function'||typeof RepoDoctor.renderHtml!=='function'){
+    showAlert('error','Checker engine is not loaded','The browser build <code>docs/repodoctor.browser.js</code> was not found. Generate it with <code>node scripts/build-browser.js</code>, then reload this page.');
+    return;
+  }
+  authToken=(tokenInput.value||'').trim();
+  busy(true);
+  setStatus('Fetching repository metadata…',true);
+  try{
+    var base='/repos/'+encodeURIComponent(parsed.owner)+'/'+encodeURIComponent(parsed.name);
+    var res=await apiGet(base);
+    check(res);
+    var repo=await res.json();
+    var branch=repo.default_branch||'main';
+    var owner=(repo.owner&&repo.owner.login)||parsed.owner;
+    var name=repo.name||parsed.name;
+    var bEnc=encodeURIComponent(branch);
+
+    setStatus('Walking the repository tree…',true);
+    var treeRes=await optionalResponse(base+'/git/trees/'+bEnc+'?recursive=1');
+    var treeData=treeRes?await treeRes.json():null;
+    var rawTree=(treeData&&Array.isArray(treeData.tree))?treeData.tree:[];
+    var tree=rawTree.filter(function(x){return x&&x.type==='blob'&&typeof x.path==='string';}).map(function(x){return x.path;});
+    var truncated=!!(treeData&&treeData.truncated);
+
+    setStatus('Reading languages, commits and contributors…',true);
+    var responses=await Promise.all([
+      optionalResponse(base+'/languages'),
+      optionalResponse(base+'/contributors?per_page=100'),
+      optionalResponse(base+'/commits?per_page=100'),
+      optionalResponse(base+'/releases'),
+      optionalResponse(base+'/issues?state=closed&per_page=1'),
+      optionalResponse(base+'/pulls?state=closed&per_page=1'),
+      optionalResponse(base+'/pulls?state=open&per_page=1'),
+      optionalProtection(parsed.owner,parsed.name,branch)
+    ]);
+    var langsRes=responses[0],contributorsRes=responses[1],commitsRes=responses[2],releasesRes=responses[3];
+    var issuesRes=responses[4],pullsClosedRes=responses[5],pullsOpenRes=responses[6],protection=responses[7];
+    var langs=langsRes?await langsRes.json():{};
+    var contributorsRaw=contributorsRes?await contributorsRes.json():[];
+    var commitsRaw=commitsRes?await commitsRes.json():[];
+    var releasesRaw=releasesRes?await releasesRes.json():[];
+    var issuesClosed=issuesRes?await countFromLink(issuesRes):0;
+    var prMerged=pullsClosedRes?await countFromLink(pullsClosedRes):0;
+    var prOpen=pullsOpenRes?await countFromLink(pullsOpenRes):0;
+    var issuesOpen=Math.max(0,(repo.open_issues_count||0)-prOpen);
+
+    setStatus('Reading important files (up to 60)…',true);
+    var sizeMap={};
+    rawTree.forEach(function(x){if(x&&x.path&&typeof x.size==='number')sizeMap[x.path]=x.size;});
+    var paths=importantPaths(rawTree);
+    var loaded=await mapLimit(paths,8,function(p){return fetchFile(owner,name,branch,p,sizeMap[p]);});
+    var files=loaded.filter(Boolean);
+    if(files.length>=MAX_FILES)truncated=true;
+
+    var ciWorkflows=files.filter(function(f){return f.path.indexOf('.github/workflows/')===0;}).map(function(f){return {path:f.path,content:f.content};});
+    var pkgFile=null;
+    for(var i=0;i<files.length;i++){if(files[i].path==='package.json'){pkgFile=files[i];break;}}
+    var packageInfo=null;
+    if(pkgFile){
+      try{
+        var pkg=JSON.parse(pkgFile.content);
+        packageInfo={
+          name:pkg.name||null,
+          version:pkg.version||null,
+          description:pkg.description||null,
+          repository:typeof pkg.repository==='string'?pkg.repository:((pkg.repository&&pkg.repository.url)||null),
+          scripts:(pkg.scripts&&typeof pkg.scripts==='object')?pkg.scripts:{},
+          dependencies:(pkg.dependencies&&typeof pkg.dependencies==='object')?pkg.dependencies:{},
+          devDependencies:(pkg.devDependencies&&typeof pkg.devDependencies==='object')?pkg.devDependencies:{}
+        };
+      }catch(e){packageInfo=null;}
+    }
+
+    var commits=(Array.isArray(commitsRaw)?commitsRaw:[]).slice(0,300).map(function(c){
+      var a=(c.commit&&c.commit.author)||{};
+      return {
+        hash:String(c.sha||'').slice(0,7),
+        author:a.name||((c.author&&c.author.login)||'unknown'),
+        email:a.email||'',
+        date:a.date||'',
+        message:String((c.commit&&c.commit.message)||'').split('\n')[0],
+        files:[]
+      };
+    });
+    var contributors=(Array.isArray(contributorsRaw)?contributorsRaw:[]).map(function(c){
+      return {name:c.login||c.name||'unknown',commits:typeof c.contributions==='number'?c.contributions:0};
+    });
+
+    var ctx={
+      source:'github',
+      name:name,
+      owner:owner,
+      path:null,
+      ref:branch,
+      files:files,
+      tree:tree,
+      languages:(langs&&typeof langs==='object'&&!Array.isArray(langs))?langs:{},
+      commits:commits,
+      contributors:contributors,
+      ciWorkflows:ciWorkflows,
+      packageInfo:packageInfo,
+      github:{
+        fork:!!repo.fork,
+        archived:!!repo.archived,
+        stargazers_count:repo.stargazers_count||0,
+        open_issues_count:repo.open_issues_count||0,
+        default_branch:repo.default_branch||branch,
+        created_at:repo.created_at||'',
+        pushed_at:repo.pushed_at||'',
+        license:repo.license?{spdx_id:repo.license.spdx_id}:null,
+        topics:Array.isArray(repo.topics)?repo.topics:[],
+        has_issues:!!repo.has_issues,
+        releases:Array.isArray(releasesRaw)?releasesRaw.length:0,
+        workflows:ciWorkflows.length,
+        issuesClosed:issuesClosed,
+        issuesOpen:issuesOpen,
+        prMerged:prMerged,
+        prOpen:prOpen,
+        contributorsCount:contributors.length,
+        branchProtection:protection
+      },
+      limits:{truncated:truncated}
+    };
+
+    setStatus('Running 28 checks…',true);
+    var results=RepoDoctor.runChecks(ctx);
+    var report=RepoDoctor.scoreCheckResults(results,ctx);
+    var html=RepoDoctor.renderHtml(report,{owner:ctx.owner,name:ctx.name});
+    lastHtml=html;
+    reportEl.textContent='';
+    var frame=document.createElement('iframe');
+    frame.title='RepoDoctor health report';
+    frame.setAttribute('sandbox','allow-scripts');
+    frame.srcdoc=html;
+    reportEl.appendChild(frame);
+    resultsEl.hidden=false;
+    setStatus('Checkup complete — grade '+(report.grade||'?')+', score '+(report.score||0)+' / 100.',false);
+    resultsEl.scrollIntoView({behavior:'smooth',block:'start'});
+  }catch(e){
+    if(e instanceof Failure){
+      if(e.kind==='rate'){
+        var reset=e.detail?new Date(Number(e.detail)*1000).toLocaleTimeString():'';
+        showAlert('warn','GitHub rate limit reached','Anonymous requests are limited to <strong>60 per hour</strong> by GitHub. '+(reset?'The limit resets at <code>'+esc(reset)+'</code>. ':'')+'Wait a while, or paste a personal access token under “Optional personal access token” to raise the limit to 5,000 per hour.');
+      }else if(e.kind==='notfound'){
+        showAlert('error','Repository not found','<code>'+esc(parsed.owner+'/'+parsed.name)+'</code> could not be found. Check the spelling — and if it is a private repository, add a token; anonymous requests cannot see private repositories.');
+      }else if(e.kind==='auth'){
+        showAlert('error','GitHub rejected the token','The token may be expired or lack the required scope. Remove it to check public repositories anonymously.');
+      }else{
+        showAlert('error','GitHub request failed','GitHub returned HTTP '+esc(e.detail||'unknown')+'. Please try again in a moment.');
+      }
+    }else if(e&&e.name==='AbortError'){
+      showAlert('error','GitHub took too long to respond','The request timed out. Check your connection and try again.');
+    }else{
+      showAlert('error','The checkup could not finish',esc((e&&e.message)||String(e)));
+    }
+    setStatus('',false);
+  }finally{
+    busy(false);
+  }
+}
+
+form.addEventListener('submit',function(e){e.preventDefault();run();});
+
+document.getElementById('open-tab').addEventListener('click',function(){
+  if(!lastHtml)return;
+  var w=window.open('','_blank');
+  if(w){w.document.open();w.document.write(lastHtml);w.document.close();}
+});
+
+document.getElementById('download').addEventListener('click',function(){
+  if(!lastHtml)return;
+  var url=URL.createObjectURL(new Blob([lastHtml],{type:'text/html;charset=utf-8'}));
+  var a=document.createElement('a');a.href=url;a.download='repodoctor-report.html';
+  document.body.appendChild(a);a.click();a.parentNode.removeChild(a);
+  setTimeout(function(){URL.revokeObjectURL(url);},1500);
+});
+
+var autoload=new URLSearchParams(location.search).get('repo');
+if(autoload){repoInput.value=autoload;run();}
+})();
+</script>
+</body>
+</html>

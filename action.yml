@@ -1,0 +1,56 @@
+name: 'RepoDoctor'
+description: 'Give any repository a checkup in one command — 28 checks across docs, automation, testing, dependencies, security, activity and hygiene.'
+author: 'Feynman-13'
+
+branding:
+  icon: 'activity'
+  color: 'green'
+
+# The node20 runner maps every `with:` key below to an INPUT_<NAME> environment
+# variable (hyphens become underscores, names are uppercased). bin/repodoctor.js
+# reads those INPUT_* variables directly, so this action needs no separate entry.
+inputs:
+  repo:
+    description: 'GitHub repository as owner/repo, or an empty string to check the local workspace checkout.'
+    required: false
+    default: ''
+  path:
+    description: 'Local directory to check when repo is empty.'
+    required: false
+    default: '.'
+  token:
+    description: 'GitHub token used to raise the API rate limit and to read private repositories.'
+    required: false
+    default: ''
+  html:
+    description: 'Output path for the HTML report, or an empty string to skip that format.'
+    required: false
+    default: 'repodoctor.html'
+  markdown:
+    description: 'Output path for the Markdown report, or an empty string to skip that format.'
+    required: false
+    default: ''
+  badge:
+    description: 'Output path for the generated SVG badge, or an empty string to skip it.'
+    required: false
+    default: ''
+  fail-under:
+    description: 'Minimum score that must be reached or the step fails; 0 disables the threshold.'
+    required: false
+    default: '0'
+  fix:
+    description: 'Directory in which to write generated files for missing-file fixes, or an empty string to leave files untouched.'
+    required: false
+    default: ''
+
+outputs:
+  score:
+    description: 'Health score from 0 to 100.'
+  grade:
+    description: 'Letter grade from A to F.'
+  report:
+    description: 'Path of the generated HTML report.'
+
+runs:
+  using: 'node20'
+  main: 'bin/repodoctor.js'

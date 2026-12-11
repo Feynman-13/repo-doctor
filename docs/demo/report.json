@@ -1,0 +1,386 @@
+{
+  "score": 93,
+  "grade": "A",
+  "categories": [
+    {
+      "name": "docs",
+      "score": 100,
+      "weight": 40
+    },
+    {
+      "name": "automation",
+      "score": 77,
+      "weight": 27
+    },
+    {
+      "name": "testing",
+      "score": 94,
+      "weight": 21
+    },
+    {
+      "name": "dependencies",
+      "score": 100,
+      "weight": 15
+    },
+    {
+      "name": "security",
+      "score": 87,
+      "weight": 12
+    },
+    {
+      "name": "activity",
+      "score": 0,
+      "weight": 15
+    },
+    {
+      "name": "hygiene",
+      "score": 100,
+      "weight": 7
+    }
+  ],
+  "checks": [
+    {
+      "id": "readme",
+      "title": "README is complete",
+      "category": "docs",
+      "weight": 10,
+      "severity": "high",
+      "status": "pass",
+      "detail": "README has heading, install and usage signals (9028 chars).",
+      "value": {
+        "chars": 9028,
+        "heading": true,
+        "install": true,
+        "usage": true
+      }
+    },
+    {
+      "id": "license",
+      "title": "LICENSE file exists",
+      "category": "docs",
+      "weight": 8,
+      "severity": "high",
+      "status": "pass",
+      "detail": "License file present: LICENSE.",
+      "value": "LICENSE"
+    },
+    {
+      "id": "contributing",
+      "title": "CONTRIBUTING guide exists",
+      "category": "docs",
+      "weight": 5,
+      "severity": "medium",
+      "status": "pass",
+      "detail": "Contributing guide present: CONTRIBUTING.md.",
+      "value": "CONTRIBUTING.md"
+    },
+    {
+      "id": "code_of_conduct",
+      "title": "Code of conduct exists",
+      "category": "docs",
+      "weight": 4,
+      "severity": "medium",
+      "status": "pass",
+      "detail": "Code of conduct present: templates/CODE_OF_CONDUCT.tpl.",
+      "value": "templates/CODE_OF_CONDUCT.tpl"
+    },
+    {
+      "id": "security_policy",
+      "title": "Security policy exists",
+      "category": "docs",
+      "weight": 4,
+      "severity": "medium",
+      "status": "pass",
+      "detail": "Security policy present: SECURITY.md.",
+      "value": "SECURITY.md"
+    },
+    {
+      "id": "changelog",
+      "title": "CHANGELOG exists",
+      "category": "docs",
+      "weight": 4,
+      "severity": "medium",
+      "status": "pass",
+      "detail": "Changelog present: CHANGELOG.md.",
+      "value": "CHANGELOG.md"
+    },
+    {
+      "id": "docs_dir",
+      "title": "Documentation directory exists",
+      "category": "docs",
+      "weight": 3,
+      "severity": "low",
+      "status": "pass",
+      "detail": "Documentation directory has 11 file(s).",
+      "value": 11
+    },
+    {
+      "id": "badges",
+      "title": "README has status badges",
+      "category": "docs",
+      "weight": 2,
+      "severity": "low",
+      "status": "pass",
+      "detail": "README contains badge markup.",
+      "value": true
+    },
+    {
+      "id": "ci_workflow",
+      "title": "CI workflow exists",
+      "category": "automation",
+      "weight": 10,
+      "severity": "high",
+      "status": "pass",
+      "detail": "3 CI workflow file(s) found.",
+      "value": 3
+    },
+    {
+      "id": "ci_matrix",
+      "title": "CI uses a build matrix",
+      "category": "automation",
+      "weight": 4,
+      "severity": "medium",
+      "status": "pass",
+      "detail": "At least one workflow declares a matrix.",
+      "value": true
+    },
+    {
+      "id": "branch_protection",
+      "title": "Branch protection is enabled",
+      "category": "automation",
+      "weight": 5,
+      "severity": "medium",
+      "status": "skip",
+      "detail": "Branch protection status is only available from the GitHub API.",
+      "value": null
+    },
+    {
+      "id": "releases",
+      "title": "At least one release or tag exists",
+      "category": "automation",
+      "weight": 5,
+      "severity": "medium",
+      "status": "fail",
+      "detail": "No releases or tags published.",
+      "value": 0,
+      "fix": {
+        "title": "Create a first tag",
+        "command": "git tag v1.0.0 && git push --tags"
+      }
+    },
+    {
+      "id": "dependabot",
+      "title": "Dependabot is configured",
+      "category": "automation",
+      "weight": 3,
+      "severity": "low",
+      "status": "pass",
+      "detail": "Dependabot configuration present.",
+      "value": ".github/dependabot.yml"
+    },
+    {
+      "id": "test_dir",
+      "title": "Test directory exists",
+      "category": "testing",
+      "weight": 8,
+      "severity": "high",
+      "status": "pass",
+      "detail": "Test directory has 3 file(s).",
+      "value": 3
+    },
+    {
+      "id": "test_script",
+      "title": "npm test script exists",
+      "category": "testing",
+      "weight": 6,
+      "severity": "medium",
+      "status": "pass",
+      "detail": "test script: node --test tests/core.test.js tests/output.test.js tests/cli.test.js",
+      "value": "node --test tests/core.test.js tests/output.test.js tests/cli.test.js"
+    },
+    {
+      "id": "coverage_config",
+      "title": "Coverage tooling is configured",
+      "category": "testing",
+      "weight": 3,
+      "severity": "low",
+      "status": "warn",
+      "detail": "No coverage configuration detected.",
+      "value": false,
+      "fix": {
+        "title": "Add coverage script",
+        "command": "npm i -D c8 && npm pkg set scripts.coverage=\"c8 node --test tests/\""
+      }
+    },
+    {
+      "id": "test_ratio",
+      "title": "Test-to-source file ratio",
+      "category": "testing",
+      "weight": 4,
+      "severity": "medium",
+      "status": "pass",
+      "detail": "3 test file(s) for 9 source file(s).",
+      "value": 0.333
+    },
+    {
+      "id": "lockfile",
+      "title": "Lockfile is committed",
+      "category": "dependencies",
+      "weight": 6,
+      "severity": "medium",
+      "status": "pass",
+      "detail": "Lockfile present: package-lock.json.",
+      "value": "package-lock.json"
+    },
+    {
+      "id": "dep_count",
+      "title": "Dependency count is reasonable",
+      "category": "dependencies",
+      "weight": 5,
+      "severity": "medium",
+      "status": "pass",
+      "detail": "0 declared dependencies.",
+      "value": 0
+    },
+    {
+      "id": "package_metadata",
+      "title": "Package metadata is complete",
+      "category": "dependencies",
+      "weight": 4,
+      "severity": "medium",
+      "status": "pass",
+      "detail": "Name, version, description and repository are set.",
+      "value": true
+    },
+    {
+      "id": "secret_scan",
+      "title": "No exposed credentials in text",
+      "category": "security",
+      "weight": 8,
+      "severity": "high",
+      "status": "pass",
+      "detail": "No credential patterns found in collected text.",
+      "value": 0
+    },
+    {
+      "id": "gitignore_env",
+      "title": ".gitignore covers common artifacts",
+      "category": "security",
+      "weight": 4,
+      "severity": "medium",
+      "status": "warn",
+      "detail": ".gitignore misses: dist/build.",
+      "value": [
+        "dist/build"
+      ],
+      "fix": {
+        "title": "Update .gitignore",
+        "command": "printf \".env\\nnode_modules\\ndist\\nbuild\\n\" >> .gitignore"
+      }
+    },
+    {
+      "id": "activity",
+      "title": "Recent commit activity",
+      "category": "activity",
+      "weight": 6,
+      "severity": "medium",
+      "status": "skip",
+      "detail": "No commits with valid dates.",
+      "value": null
+    },
+    {
+      "id": "bus_factor",
+      "title": "Multiple contributors",
+      "category": "activity",
+      "weight": 5,
+      "severity": "medium",
+      "status": "skip",
+      "detail": "No commit authors available.",
+      "value": null
+    },
+    {
+      "id": "issue_health",
+      "title": "Issues are being closed",
+      "category": "activity",
+      "weight": 4,
+      "severity": "medium",
+      "status": "skip",
+      "detail": "Issue metrics require GitHub data.",
+      "value": null
+    },
+    {
+      "id": "large_files",
+      "title": "No oversized tracked files",
+      "category": "hygiene",
+      "weight": 3,
+      "severity": "low",
+      "status": "pass",
+      "detail": "Largest file: docs/assets/landing-preview.png is 0.27 MB.",
+      "value": {
+        "path": "docs/assets/landing-preview.png",
+        "bytes": 278049
+      }
+    },
+    {
+      "id": "todo_density",
+      "title": "TODO/FIXME density is low",
+      "category": "hygiene",
+      "weight": 2,
+      "severity": "low",
+      "status": "pass",
+      "detail": "0 TODO/FIXME marker(s) in 4117 lines.",
+      "value": 0
+    },
+    {
+      "id": "editorconfig",
+      "title": ".editorconfig exists",
+      "category": "hygiene",
+      "weight": 2,
+      "severity": "low",
+      "status": "pass",
+      "detail": ".editorconfig present.",
+      "value": ".editorconfig"
+    }
+  ],
+  "recommendations": [
+    {
+      "id": "releases",
+      "title": "At least one release or tag exists",
+      "detail": "No releases or tags published.",
+      "impact": 5,
+      "fix": {
+        "title": "Create a first tag",
+        "command": "git tag v1.0.0 && git push --tags"
+      }
+    },
+    {
+      "id": "gitignore_env",
+      "title": ".gitignore covers common artifacts",
+      "detail": ".gitignore misses: dist/build.",
+      "impact": 1.6,
+      "fix": {
+        "title": "Update .gitignore",
+        "command": "printf \".env\\nnode_modules\\ndist\\nbuild\\n\" >> .gitignore"
+      }
+    },
+    {
+      "id": "coverage_config",
+      "title": "Coverage tooling is configured",
+      "detail": "No coverage configuration detected.",
+      "impact": 1.2,
+      "fix": {
+        "title": "Add coverage script",
+        "command": "npm i -D c8 && npm pkg set scripts.coverage=\"c8 node --test tests/\""
+      }
+    }
+  ],
+  "meta": {
+    "generatedAt": "2026-12-11T17:39:57.996Z",
+    "source": "local",
+    "name": "repo-doctor",
+    "owner": "Feynman-13",
+    "durationMs": 282,
+    "checksTotal": 28,
+    "checksRun": 24
+  }
+}

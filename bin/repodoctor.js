@@ -1,0 +1,310 @@
+#!/usr/bin/env node
+'use strict';
+
+const fs = require('fs');
+const path = require('path');
+
+const VERSION = (() => {
+  try {
+    return JSON.parse(
+      fs.readFileSync(path.join(__dirname, '..', 'package.json'), 'utf8')
+    ).version;
+  } catch (_) {
+    return '1.0.0';
+  }
+})();
+
+const HELP = [
+  'Usage: repodoctor [path|owner/repo] [options]',
+  '',
+  'Give a repository an honest 0-100 health report with concrete fixes.',
+  'Default target is the current directory (.).',
+  '',
+  'Options:',
+  '  -o, --html <file>       Write a self-contained HTML report',
+  '  -m, --markdown <file>   Write a README-ready Markdown report',
+  '  -j, --json <file>       Write the full report as JSON',
+  '  -b, --badge <file>      Write a flat SVG grade badge',
+  '  --fix <dir>             Apply file templates from fix plans in <dir>',
+  '  --fix-dry-run           With --fix, report plans without writing files',
+  '  --fail-under N          Exit 1 when the score is below N',
+  '  --category a,b          Score/show only these categories (docs,automation,',
+  '                          testing,dependencies,security,activity,hygiene)',
+  '  --token T               GitHub token for API calls (never printed)',
+  '  --no-color              Disable ANSI colors in terminal output',
+  '  --quiet                 Do not print the terminal report',
+  '  -h, --help              Show this help and exit',
+  '  -v, --version           Print the version and exit',
+  '',
+  'Exit codes: 0 success, 1 score below --fail-under, 2 fatal error.',
+  `RepoDoctor ${VERSION} — https://github.com/Feynman-13/repo-doctor`
+].join('\n');
+
+const VALUE_FLAGS = new Map([
+  ['-o', 'html'], ['--html', 'html'],
+  ['-m', 'markdown'], ['--markdown', 'markdown'],
+  ['-j', 'json'], ['--json', 'json'],
+  ['-b', 'badge'], ['--badge', 'badge'],
+  ['--fix', 'fix'], ['--fail-under', 'failUnder'],
+  ['--category', 'categories'], ['--token', 'token']
+]);
+
+const BOOL_FLAGS = new Map([
+  ['--fix-dry-run', 'fixDryRun'],
+  ['--no-color', 'noColor'],
+  ['--quiet', 'quiet'],
+  ['-h', 'help'], ['--help', 'help'],
+  ['-v', 'version'], ['--version', 'version']
+]);
+
+let activeToken = null;
+
+function safeMessage(value) {
+  let text = value instanceof Error ? String(value.message || value) : String(value);
+  if (activeToken) text = text.split(activeToken).join('[REDACTED]');
+  return text;
+}
+
+function parseArgs(argv) {
+  const opts = {
+    target: '.',
+    html: null,
+    markdown: null,
+    json: null,
+    badge: null,
+    fix: null,
+    fixDryRun: false,
+    failUnder: null,
+    categories: null,
+    token: null,
+    noColor: false,
+    quiet: false,
+    help: false,
+    version: false
+  };
+  const categories = [];
+  const provided = new Set();
+  opts.provided = provided;
+
+  for (let i = 0; i < argv.length; i += 1) {
+    const raw = argv[i];
+    const eq = raw.indexOf('=');
+    const flag = eq === -1 ? raw : raw.slice(0, eq);
+    const inline = eq === -1 ? null : raw.slice(eq + 1);
+
+    if (VALUE_FLAGS.has(flag)) {
+      let value = inline;
+      if (value === null) {
+        const next = argv[i + 1];
+        if (next === undefined || (next.startsWith('-') && (VALUE_FLAGS.has(next) || BOOL_FLAGS.has(next)))) {
+          throw new Error(`Missing value for ${flag}`);
+        }
+        value = next;
+        i += 1;
+      }
+      if (value === '') throw new Error(`Missing value for ${flag}`);
+      const key = VALUE_FLAGS.get(flag);
+      provided.add(key);
+      if (key === 'categories') {
+        for (const part of value.split(',')) {
+          const category = part.trim().toLowerCase();
+          if (category) categories.push(category);
+        }
+      } else if (key === 'failUnder') {
+        const number = Number(value);
+        if (!Number.isFinite(number)) throw new Error(`Invalid --fail-under value: ${value}`);
+        opts.failUnder = number;
+      } else {
+        opts[key] = value;
+      }
+      continue;
+    }
+
+    if (BOOL_FLAGS.has(flag)) {
+      if (inline !== null) throw new Error(`Option ${flag} does not take a value`);
+      const key = BOOL_FLAGS.get(flag);
+      opts[key] = true;
+      provided.add(key);
+      continue;
+    }
+
+    if (raw.startsWith('-') && raw !== '-') {
+      throw new Error(`Unknown option: ${flag}`);
+    }
+
+    if (!provided.has('target')) {
+      opts.target = raw;
+      provided.add('target');
+    } else {
+      throw new Error(`Unexpected argument: ${raw}`);
+    }
+  }
+
+  opts.categories = categories.length ? categories : null;
+  return opts;
+}
+
+/**
+ * GitHub Action inputs arrive as INPUT_* environment variables. Explicit CLI
+ * flags always win; only unset options are filled from the environment.
+ */
+function applyActionEnv(opts) {
+  const env = process.env;
+  const provided = opts.provided || new Set();
+  const value = (name) => {
+    const raw = env[name];
+    return raw === undefined ? null : String(raw).trim();
+  };
+  const inAction = env.GITHUB_ACTIONS === 'true';
+
+  if (!provided.has('target')) {
+    const repo = value('INPUT_REPO');
+    const localPath = value('INPUT_PATH');
+    if (repo) opts.target = repo;
+    else if (localPath) opts.target = localPath;
+  }
+  if (!opts.token) {
+    const token = value('INPUT_TOKEN');
+    if (token) opts.token = token;
+  }
+  if (!provided.has('html')) {
+    const html = value('INPUT_HTML');
+    if (html) opts.html = html;
+    else if (html === null && inAction) opts.html = 'repodoctor.html';
+  }
+  if (!provided.has('markdown')) {
+    const markdown = value('INPUT_MARKDOWN');
+    if (markdown) opts.markdown = markdown;
+  }
+  if (!provided.has('badge')) {
+    const badge = value('INPUT_BADGE');
+    if (badge) opts.badge = badge;
+  }
+  if (opts.failUnder === null && !provided.has('failUnder')) {
+    const failUnder = value('INPUT_FAIL_UNDER');
+    if (failUnder !== null) {
+      const number = Number(failUnder);
+      if (Number.isFinite(number) && number > 0) opts.failUnder = number;
+    }
+  }
+  if (!provided.has('fix')) {
+    const fix = value('INPUT_FIX');
+    if (fix) opts.fix = fix;
+  }
+  return opts;
+}
+
+function writeActionOutputs(report, opts) {
+  const file = process.env.GITHUB_OUTPUT;
+  if (!file) return;
+  const lines = [
+    `score=${report.score}`,
+    `grade=${report.grade}`,
+    `report=${opts.html || opts.markdown || opts.json || ''}`
+  ];
+  try {
+    fs.appendFileSync(file, `${lines.join('\n')}\n`, 'utf8');
+  } catch (err) {
+    process.stderr.write(`repodoctor: could not write GITHUB_OUTPUT: ${safeMessage(err)}\n`);
+    process.exitCode = 2;
+  }
+}
+
+function resolveTarget(target) {
+  const value = String(target).trim();
+  const url = value.match(/^https?:\/\/(?:www\.)?github\.com\/([^/?#]+)\/([^/?#]+)/i);
+  if (url) {
+    const owner = url[1];
+    const repo = url[2].replace(/\.git$/i, '');
+    return { repo: `${owner}/${repo}` };
+  }
+  if (/^[\w.-]+\/[\w.-]+$/.test(value) && !value.startsWith('.') && !fs.existsSync(value)) {
+    return { repo: value.replace(/\.git$/i, '') };
+  }
+  return { path: path.resolve(value) };
+}
+
+function writeOutput(file, content) {
+  const full = path.resolve(file);
+  fs.mkdirSync(path.dirname(full), { recursive: true });
+  fs.writeFileSync(full, content, 'utf8');
+}
+
+function label(item) {
+  if (typeof item === 'string') return item;
+  if (item && typeof item === 'object') return String(item.path || item.id || item.file || JSON.stringify(item));
+  return String(item);
+}
+
+async function main() {
+  const opts = applyActionEnv(parseArgs(process.argv.slice(2)));
+  activeToken = opts.token;
+
+  if (opts.help) {
+    process.stdout.write(`${HELP}\n`);
+    return;
+  }
+  if (opts.version) {
+    process.stdout.write(`${VERSION}\n`);
+    return;
+  }
+
+  const api = require('../index');
+  let ctx;
+  try {
+    ctx = await api.collectContext(Object.assign({}, resolveTarget(opts.target), {
+      token: opts.token || undefined
+    }));
+  } catch (err) {
+    throw new Error(`Failed to collect ${opts.target}: ${safeMessage(err)}`);
+  }
+
+  const allResults = api.runChecks(ctx);
+  let results = allResults;
+  if (opts.categories) {
+    const selected = new Set(opts.categories);
+    results = allResults.filter((result) => selected.has(String(result.category).toLowerCase()));
+    if (!results.length) {
+      throw new Error(`No checks matched category: ${opts.categories.join(', ')}`);
+    }
+  }
+  const report = api.scoreCheckResults(results, ctx);
+  const meta = { owner: ctx.owner || undefined, name: ctx.name || undefined };
+
+  if (opts.html) writeOutput(opts.html, api.renderHtml(report, meta));
+  if (opts.markdown) writeOutput(opts.markdown, api.renderMarkdown(report, meta));
+  if (opts.json) writeOutput(opts.json, `${JSON.stringify(report, null, 2)}\n`);
+  if (opts.badge) writeOutput(opts.badge, api.renderBadge(report));
+
+  if (!opts.quiet) {
+    process.stdout.write(`${api.renderTerminal(report, { color: !opts.noColor })}\n`);
+  }
+
+  if (opts.fix) {
+    const targetDir = path.resolve(opts.fix);
+    const plans = api.planFixes(report, { targetDir });
+    const outcome = api.applyFixes(plans, { dryRun: opts.fixDryRun });
+    const created = outcome.created || [];
+    const skipped = outcome.skipped || [];
+    const errors = outcome.errors || [];
+    const prefix = opts.fixDryRun ? 'Dry run — ' : '';
+    process.stdout.write(
+      `${prefix}fix in ${targetDir}: created ${created.length}, skipped ${skipped.length}, errors ${errors.length}\n`
+    );
+    if (created.length) process.stdout.write(`  created: ${created.map(label).join(', ')}\n`);
+    if (skipped.length) process.stdout.write(`  skipped: ${skipped.map(label).join(', ')}\n`);
+    for (const error of errors) process.stderr.write(`  error: ${label(error)}\n`);
+    if (errors.length) process.exitCode = 2;
+  }
+
+  writeActionOutputs(report, opts);
+
+  if (opts.failUnder !== null && Number(report.score) < opts.failUnder) {
+    process.exitCode = 1;
+  }
+}
+
+main().catch((err) => {
+  process.stderr.write(`repodoctor: ${safeMessage(err && err.message ? err.message : err)}\n`);
+  process.exitCode = 2;
+});

@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RepoDoctor — Feynman-13/repo-doctor</title>
+<style>
+:root{--ink:#1b2333;--muted:#5c6b7f;--line:#e2e8f0;--bg:#f6f8fb;--card:#fff;--pass:#2e9e5b;--warn:#c99700;--fail:#d33b3b;--skip:#8a94a6;--info:#2f80c9}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}
+.wrap{max-width:960px;margin:0 auto;padding:32px 20px 56px}
+header.top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px;margin-bottom:24px}
+.brand{font-weight:800;font-size:20px;letter-spacing:-.02em}
+.brand small{display:block;font-weight:500;font-size:12px;color:var(--muted);letter-spacing:0}
+.target{font-size:13px;color:var(--muted);word-break:break-all}
+.hero{display:flex;flex-wrap:wrap;gap:24px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:24px;box-shadow:0 2px 12px rgba(20,30,50,.04)}
+.gauge{flex:0 0 auto}
+.gauge-score{font-size:30px;font-weight:800;fill:var(--ink)}
+.gauge-sub{font-size:11px;fill:var(--muted)}
+.hero-copy{flex:1 1 260px;min-width:220px}
+.hero-copy h1{margin:0 0 4px;font-size:24px;letter-spacing:-.02em;word-break:break-word}
+.score-line{font-size:17px;font-weight:700}
+.grade{display:inline-block;margin-left:8px;padding:2px 10px;border-radius:999px;color:#fff;font-weight:800;font-size:13px}
+.grade-a,.grade-b{background:#2e9e5b}
+.grade-c{background:#c99700}
+.grade-d,.grade-f{background:#d33b3b}
+.subtle{color:var(--muted);font-size:13px}
+section{margin-top:28px}
+h2{font-size:17px;margin:0 0 12px;letter-spacing:-.01em}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px;box-shadow:0 2px 12px rgba(20,30,50,.04)}
+.cat{margin-bottom:14px}
+.cat:last-child{margin-bottom:0}
+.cat-head{display:flex;justify-content:space-between;gap:12px;font-size:13px;margin-bottom:6px}
+.cat-head .num{color:var(--muted);font-variant-numeric:tabular-nums}
+.track{height:9px;background:#eef1f6;border-radius:99px;overflow:hidden}
+.fill{height:100%;border-radius:99px}
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.chip{border:1px solid var(--line);background:#fff;color:var(--muted);border-radius:99px;padding:5px 12px;font:inherit;font-size:12px;cursor:pointer}
+.chip.active{background:var(--ink);border-color:var(--ink);color:#fff}
+.table-scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13px;min-width:560px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+tbody tr:last-child td{border-bottom:0}
+td.detail{color:var(--muted);max-width:430px;word-break:break-word}
+.pill{display:inline-block;padding:2px 8px;border-radius:99px;font-size:11px;font-weight:700;white-space:nowrap}
+.pill-pass{background:#e6f6ec;color:var(--pass)}
+.pill-warn{background:#fbf1d5;color:var(--warn)}
+.pill-fail{background:#fdeaea;color:var(--fail)}
+.pill-skip{background:#eef1f5;color:var(--skip)}
+.pill-info{background:#e7f1fb;color:var(--info)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
+.card h3{margin:0 0 6px;font-size:15px}
+.card p{margin:0 0 10px;color:var(--muted);font-size:13px}
+.impact{display:inline-block;font-size:11px;font-weight:700;background:#eef1f5;border-radius:99px;padding:2px 8px}
+.card code{display:block;margin-top:10px;background:#0f172a;color:#e2e8f0;padding:8px 10px;border-radius:8px;font-size:12px;overflow-x:auto;white-space:pre-wrap;word-break:break-word}
+.card a{color:var(--info);font-size:12px;display:inline-block;margin-top:8px}
+footer{margin-top:34px;font-size:12px;color:var(--muted);text-align:center;line-height:1.7}
+.hide{display:none!important}
+@media(max-width:640px){.wrap{padding:20px 14px 40px}.hero{padding:18px}.hero-copy h1{font-size:20px}th,td{padding:7px 6px}}
+@media print{body{background:#fff}.wrap{max-width:none;padding:0}.hero,.panel,.card{box-shadow:none;border-color:#bbb}.filters{display:none!important}.chip{display:none!important}tr{page-break-inside:avoid}*,*::before,*::after{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+</style>
+</head>
+<body>
+<main class="wrap">
+<header class="top">
+<div class="brand">RepoDoctor<small>Repository health report</small></div>
+<div class="target">Feynman-13/repo-doctor</div>
+</header>
+<div class="hero">
+<svg class="gauge" viewBox="0 0 120 120" width="132" height="132" role="img" aria-label="Score 93 out of 100"><circle cx="60" cy="60" r="52" fill="none" stroke="#e6e9ee" stroke-width="10"></circle><circle cx="60" cy="60" r="52" fill="none" stroke="#2e9e5b" stroke-width="10" stroke-linecap="round" stroke-dasharray="303.9 326.7" transform="rotate(-90 60 60)"></circle><text x="60" y="59" text-anchor="middle" class="gauge-score">93</text><text x="60" y="79" text-anchor="middle" class="gauge-sub">/ 100</text></svg>
+<div class="hero-copy">
+<h1>Feynman-13/repo-doctor</h1>
+<div class="score-line">Score 93/100 <span class="grade grade-a">Grade A</span></div>
+<div class="subtle">24 of 28 checks run · source: local · 2026-12-11T17:39:57.996Z</div>
+</div>
+</div>
+<section aria-labelledby="cat-h">
+<h2 id="cat-h">Categories</h2>
+<div class="panel">
+<div class="cat">
+<div class="cat-head"><span>docs</span><span class="num">100/100 · weight 40</span></div>
+<div class="track"><div class="fill" style="width:100%;background:#2e9e5b"></div></div>
+</div>
+<div class="cat">
+<div class="cat-head"><span>automation</span><span class="num">77/100 · weight 27</span></div>
+<div class="track"><div class="fill" style="width:77%;background:#c99700"></div></div>
+</div>
+<div class="cat">
+<div class="cat-head"><span>testing</span><span class="num">94/100 · weight 21</span></div>
+<div class="track"><div class="fill" style="width:94%;background:#2e9e5b"></div></div>
+</div>
+<div class="cat">
+<div class="cat-head"><span>dependencies</span><span class="num">100/100 · weight 15</span></div>
+<div class="track"><div class="fill" style="width:100%;background:#2e9e5b"></div></div>
+</div>
+<div class="cat">
+<div class="cat-head"><span>security</span><span class="num">87/100 · weight 12</span></div>
+<div class="track"><div class="fill" style="width:87%;background:#6ba524"></div></div>
+</div>
+<div class="cat">
+<div class="cat-head"><span>activity</span><span class="num">0/100 · weight 15</span></div>
+<div class="track"><div class="fill" style="width:0%;background:#d33b3b"></div></div>
+</div>
+<div class="cat">
+<div class="cat-head"><span>hygiene</span><span class="num">100/100 · weight 7</span></div>
+<div class="track"><div class="fill" style="width:100%;background:#2e9e5b"></div></div>
+</div>
+</div>
+</section>
+<section aria-labelledby="check-h">
+<h2 id="check-h">Checks</h2>
+<div class="panel">
+<div class="filters" role="group" aria-label="Filter checks">
+<button type="button" class="chip active" data-filter="all">All</button>
+<button type="button" class="chip" data-filter="pass">Pass</button>
+<button type="button" class="chip" data-filter="warn">Warn</button>
+<button type="button" class="chip" data-filter="fail">Fail</button>
+<button type="button" class="chip" data-filter="skip">Skip</button>
+</div>
+<div class="table-scroll">
+<table id="check-table">
+<thead><tr><th>Status</th><th>Check</th><th>Category</th><th>Detail</th></tr></thead>
+<tbody>
+<tr data-status="pass">
+<td><span class="pill pill-pass">✓ pass</span></td>
+<td>README is complete</td>
+<td>docs</td>
+<td class="detail">README has heading, install and usage signals (9028 chars).</td>
+</tr>
+<tr data-status="pass">
+<td><span class="pill pill-pass">✓ pass</span></td>
+<td>LICENSE file exists</td>
+<td>docs</td>
+<td class="detail">License file present: LICENSE.</td>
+</tr>
+<tr data-status="pass">
+<td><span class="pill pill-pass">✓ pass</span></td>
+<td>CONTRIBUTING guide exists</td>
+<td>docs</td>
+<td class="detail">Contributing guide present: CONTRIBUTING.md.</td>
+</tr>
+<tr data-status="pass">
+<td><span class="pill pill-pass">✓ pass</span></td>
+<td>Code of conduct exists</td>
+<td>docs</td>
+<td class="detail">Code of conduct present: templates/CODE_OF_CONDUCT.tpl.</td>
+</tr>
+<tr data-status="pass">
+<td><span class="pill pill-pass">✓ pass</span></td>
+<td>Security policy exists</td>
+<td>docs</td>
+<td class="detail">Security policy present: SECURITY.md.</td>
+</tr>
+<tr data-status="pass">
+<td><span class="pill pill-pass">✓ pass</span></td>
+<td>CHANGELOG exists</td>
+<td>docs</td>
+<td class="detail">Changelog present: CHANGELOG.md.</td>
+</tr>
+<tr data-status="pass">
+<td><span class="pill pill-pass">✓ pass</span></td>
+<td>Documentation directory exists</td>
+<td>docs</td>
+<td class="detail">Documentation directory has 11 file(s).</td>
+</tr>
+<tr data-status="pass">
+<td><span class="pill pill-pass">✓ pass</span></td>
+<td>README has status badges</td>
+<td>docs</td>
+<td class="detail">README contains badge markup.</td>
+</tr>
+<tr data-status="pass">
+<td><span class="pill pill-pass">✓ pass</span></td>
+<td>CI workflow exists</td>
+<td>automation</td>
+<td class="detail">3 CI workflow file(s) found.</td>
+</tr>
+<tr data-status="pass">
+<td><span class="pill pill-pass">✓ pass</span></td>
+<td>CI uses a build matrix</td>
+<td>automation</td>
+<td class="detail">At least one workflow declares a matrix.</td>
+</tr>
+<tr data-status="skip">
+<td><span class="pill pill-skip">– skip</span></td>
+<td>Branch protection is enabled</td>
+<td>automation</td>
+<td class="detail">Branch protection status is only available from the GitHub API.</td>
+</tr>
+<tr data-status="fail">
+<td><span class="pill pill-fail">✗ fail</span></td>
+<td>At least one release or tag exists</td>
+<td>automation</td>
+<td class="detail">No releases or tags published.</td>
+</tr>
+<tr data-status="pass">
+<td><span class="pill pill-pass">✓ pass</span></td>
+<td>Dependabot is configured</td>
+<td>automation</td>
+<td class="detail">Dependabot configuration present.</td>
+</tr>
+<tr data-status="pass">
+<td><span class="pill pill-pass">✓ pass</span></td>
+<td>Test directory exists</td>
+<td>testing</td>
+<td class="detail">Test directory has 3 file(s).</td>
+</tr>
+<tr data-status="pass">
+<td><span class="pill pill-pass">✓ pass</span></td>
+<td>npm test script exists</td>
+<td>testing</td>
+<td class="detail">test script: node --test tests/core.test.js tests/output.test.js tests/cli.test.js</td>
+</tr>
+<tr data-status="warn">
+<td><span class="pill pill-warn">! warn</span></td>
+<td>Coverage tooling is configured</td>
+<td>testing</td>
+<td class="detail">No coverage configuration detected.</td>
+</tr>
+<tr data-status="pass">
+<td><span class="pill pill-pass">✓ pass</span></td>
+<td>Test-to-source file ratio</td>
+<td>testing</td>
+<td class="detail">3 test file(s) for 9 source file(s).</td>
+</tr>
+<tr data-status="pass">
+<td><span class="pill pill-pass">✓ pass</span></td>
+<td>Lockfile is committed</td>
+<td>dependencies</td>
+<td class="detail">Lockfile present: package-lock.json.</td>
+</tr>
+<tr data-status="pass">
+<td><span class="pill pill-pass">✓ pass</span></td>
+<td>Dependency count is reasonable</td>
+<td>dependencies</td>
+<td class="detail">0 declared dependencies.</td>
+</tr>
+<tr data-status="pass">
+<td><span class="pill pill-pass">✓ pass</span></td>
+<td>Package metadata is complete</td>
+<td>dependencies</td>
+<td class="detail">Name, version, description and repository are set.</td>
+</tr>
+<tr data-status="pass">
+<td><span class="pill pill-pass">✓ pass</span></td>
+<td>No exposed credentials in text</td>
+<td>security</td>
+<td class="detail">No credential patterns found in collected text.</td>
+</tr>
+<tr data-status="warn">
+<td><span class="pill pill-warn">! warn</span></td>
+<td>.gitignore covers common artifacts</td>
+<td>security</td>
+<td class="detail">.gitignore misses: dist/build.</td>
+</tr>
+<tr data-status="skip">
+<td><span class="pill pill-skip">– skip</span></td>
+<td>Recent commit activity</td>
+<td>activity</td>
+<td class="detail">No commits with valid dates.</td>
+</tr>
+<tr data-status="skip">
+<td><span class="pill pill-skip">– skip</span></td>
+<td>Multiple contributors</td>
+<td>activity</td>
+<td class="detail">No commit authors available.</td>
+</tr>
+<tr data-status="skip">
+<td><span class="pill pill-skip">– skip</span></td>
+<td>Issues are being closed</td>
+<td>activity</td>
+<td class="detail">Issue metrics require GitHub data.</td>
+</tr>
+<tr data-status="pass">
+<td><span class="pill pill-pass">✓ pass</span></td>
+<td>No oversized tracked files</td>
+<td>hygiene</td>
+<td class="detail">Largest file: docs/assets/landing-preview.png is 0.27 MB.</td>
+</tr>
+<tr data-status="pass">
+<td><span class="pill pill-pass">✓ pass</span></td>
+<td>TODO/FIXME density is low</td>
+<td>hygiene</td>
+<td class="detail">0 TODO/FIXME marker(s) in 4117 lines.</td>
+</tr>
+<tr data-status="pass">
+<td><span class="pill pill-pass">✓ pass</span></td>
+<td>.editorconfig exists</td>
+<td>hygiene</td>
+<td class="detail">.editorconfig present.</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</section>
+<section aria-labelledby="rec-h">
+<h2 id="rec-h">Recommendations</h2>
+<div class="grid">
+<article class="card">
+<h3>At least one release or tag exists</h3>
+<p>No releases or tags published.</p>
+<span class="impact">Impact 5</span>
+<code>git tag v1.0.0 &amp;&amp; git push --tags</code>
+</article>
+<article class="card">
+<h3>.gitignore covers common artifacts</h3>
+<p>.gitignore misses: dist/build.</p>
+<span class="impact">Impact 1.6</span>
+<code>printf &quot;.env\nnode_modules\ndist\nbuild\n&quot; &gt;&gt; .gitignore</code>
+</article>
+<article class="card">
+<h3>Coverage tooling is configured</h3>
+<p>No coverage configuration detected.</p>
+<span class="impact">Impact 1.2</span>
+<code>npm i -D c8 &amp;&amp; npm pkg set scripts.coverage=&quot;c8 node --test tests/&quot;</code>
+</article>
+</div>
+</section>
+<footer>
+Generated by <strong>RepoDoctor</strong> · <a href="https://github.com/Feynman-13/repo-doctor">github.com/Feynman-13/repo-doctor</a>
+<br>Fully self-contained · no external scripts, fonts, or stylesheets.
+</footer>
+</main>
+<script>
+(function () {
+  var chips = document.querySelectorAll(".chip[data-filter]");
+  var rows = document.querySelectorAll("#check-table tbody tr[data-status]");
+  function apply(filter) {
+    for (var i = 0; i < rows.length; i++) {
+      rows[i].classList.toggle("hide", filter !== "all" && rows[i].getAttribute("data-status") !== filter);
+    }
+    for (var j = 0; j < chips.length; j++) {
+      chips[j].classList.toggle("active", chips[j].getAttribute("data-filter") === filter);
+    }
+  }
+  for (var k = 0; k < chips.length; k++) {
+    chips[k].addEventListener("click", function () { apply(this.getAttribute("data-filter")); });
+  }
+})();
+</script>
+</body>
+</html>

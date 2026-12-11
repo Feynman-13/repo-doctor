@@ -1,0 +1,44 @@
+{
+  "name": "repo-doctor",
+  "version": "1.0.0",
+  "description": "One command gives any Git repository an honest 0-100 health report with concrete fixes. Zero dependencies, Node 18+.",
+  "license": "MIT",
+  "main": "index.js",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Feynman-13/repo-doctor.git"
+  },
+  "homepage": "https://github.com/Feynman-13/repo-doctor#readme",
+  "bugs": {
+    "url": "https://github.com/Feynman-13/repo-doctor/issues"
+  },
+  "keywords": [
+    "git",
+    "github",
+    "code-quality",
+    "cli",
+    "health-check",
+    "devtools",
+    "action"
+  ],
+  "bin": {
+    "repodoctor": "bin/repodoctor.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "files": [
+    "bin/",
+    "lib/",
+    "index.js",
+    "templates/",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "node --test tests/core.test.js tests/output.test.js tests/cli.test.js",
+    "demo": "node bin/repodoctor.js . -o docs/demo/report.html -j docs/demo/report.json -m docs/demo/report.md -b docs/assets/badge-live.svg",
+    "build:browser": "node scripts/build-browser.js"
+  }
+}
