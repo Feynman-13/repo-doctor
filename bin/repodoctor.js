@@ -25,6 +25,7 @@ const HELP = [
   '  -m, --markdown <file>   Write a README-ready Markdown report',
   '  -j, --json <file>       Write the full report as JSON',
   '  -b, --badge <file>      Write a flat SVG grade badge',
+  '  --sarif <file>          Write results as SARIF 2.1.0 for code scanning',
   '  --baseline <file.json>  Compare against a previously saved JSON report',
   '  --diff-markdown <file>  Write the baseline comparison as Markdown',
   '  --diff-json <file>      Write the baseline comparison as JSON',
@@ -51,6 +52,7 @@ const VALUE_FLAGS = new Map([
   ['-m', 'markdown'], ['--markdown', 'markdown'],
   ['-j', 'json'], ['--json', 'json'],
   ['-b', 'badge'], ['--badge', 'badge'],
+  ['--sarif', 'sarif'],
   ['--baseline', 'baseline'],
   ['--diff-markdown', 'diffMarkdown'], ['--diff-json', 'diffJson'],
   ['--fix', 'fix'], ['--fail-under', 'failUnder'], ['--fail-delta', 'failDelta'],
@@ -81,6 +83,7 @@ function parseArgs(argv) {
     markdown: null,
     json: null,
     badge: null,
+    sarif: null,
     baseline: null,
     diffMarkdown: null,
     diffJson: null,
@@ -211,6 +214,10 @@ function applyActionEnv(opts) {
   if (!provided.has('badge')) {
     const badge = value('INPUT_BADGE');
     if (badge) opts.badge = badge;
+  }
+  if (!provided.has('sarif')) {
+    const sarif = value('INPUT_SARIF');
+    if (sarif) opts.sarif = sarif;
   }
   if (!provided.has('baseline')) {
     const baseline = value('INPUT_BASELINE');
@@ -526,6 +533,16 @@ async function main() {
   }
   if (diff && opts.diffJson) {
     writeOutput(opts.diffJson, `${JSON.stringify(diff, null, 2)}\n`);
+  }
+
+  // SARIF is opt-in: callers upload this file to GitHub code scanning.
+  if (opts.sarif) {
+    const sarifMeta = Object.assign({}, meta, {
+      repo: meta.owner && meta.name ? `${meta.owner}/${meta.name}` : (meta.name || meta.owner || ''),
+      version: VERSION
+    });
+    const sarif = require('../lib/sarif').renderSarif(report, sarifMeta);
+    writeOutput(opts.sarif, `${JSON.stringify(sarif, null, 2)}\n`);
   }
 
   if (!opts.quiet) {

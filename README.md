@@ -2,7 +2,7 @@
 
 > **Give any repository a checkup in one command.**
 
-[![release](https://img.shields.io/badge/release-v1.5.0-blue)](https://github.com/Feynman-13/repo-doctor/releases/latest)
+[![release](https://img.shields.io/badge/release-v1.6.0-blue)](https://github.com/Feynman-13/repo-doctor/releases/latest)
 [![Node](https://img.shields.io/badge/node-%3E%3D18-green)](https://nodejs.org/)
 [![license](https://img.shields.io/badge/license-MIT-yellow)](LICENSE)
 [![CI](https://img.shields.io/badge/CI-workflow-blue)](https://github.com/Feynman-13/repo-doctor/actions/workflows/ci.yml)
@@ -216,6 +216,11 @@ Extra control:
 - `--token T` — a GitHub token for private repos or a higher API rate limit.
 - `--fix <dir>` / `--fix-dry-run` — generate missing files from templates, or preview them without writing (`--fix-dry-run` alone previews the checked local directory).
 - `--baseline <file.json>` / `--diff-markdown <file>` / `--diff-json <file>` / `--print-diff` / `--fail-delta N` — compare this run with a saved baseline; see [Compare runs](#compare-runs).
+- `--sarif <path>` — write a SARIF 2.1.0 report of all checks for GitHub code scanning (fail=error, warn=warning, pass/skip/info=none); no file is written by default:
+
+  ```sh
+  npx repodoctor@latest . --sarif repodoctor.sarif
+  ```
 
 Prefer a browser? Run the checker online, no install required: **<https://feynman-13.github.io/repo-doctor/online.html>**
 
@@ -313,6 +318,8 @@ jobs:
 
 Action inputs: `repo`, `path`, `token`, `html`, `markdown`, `badge`, `fail-under`, `fix`, plus `baseline`, `diff-markdown`, `diff-json`, and `fail-delta` for comparing runs.
 Action outputs: `score`, `grade`, `report`, plus `delta`, `fixed`, and `broken` when a baseline is supplied. The full Markdown checkup — and the baseline diff when configured — is also appended to the workflow job summary automatically, so no extra upload step is needed.
+
+To upload SARIF results to GitHub code scanning, add a separate upload step (for example `github/codeql-action/upload-sarif`) after the checkup; RepoDoctor does not upload SARIF automatically.
 
 ## What we deliberately don't do
 

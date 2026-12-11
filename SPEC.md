@@ -122,6 +122,8 @@ Node 18+, CommonJS, `"bin":{"repodoctor":"bin/repodoctor.js"}`, `"engines":{"nod
 
 CLI flags: `repodoctor [path|owner/repo] [-o report.html] [-m report.md] [-j data.json] [-b badge.svg] [--fix <dir>] [--fix-dry-run] [--fail-under N] [--category docs,testing] [--token T] [--no-color] [--quiet] [--help] [--version]`. Default target `.`. Exit 0 normally; exit 1 only when `--fail-under N` given and score < N; exit 2 on fatal error. When `--fix <dir>` given, apply plans there (dry run if `--fix-dry-run`) and print created/skipped.
 
+`--sarif <path>` — write SARIF 2.1.0 results for all checks (fail=error, warn=warning, others=none), no default output.
+
 `init [--force]` bootstraps the current directory only (never git history): writes `.github/workflows/repodoctor.yml` (push/PR on main/master, checkout@v4, setup-node@v4 Node 22, checkup with HTML/JSON/MD outputs and `--no-color`, baseline comparison only when `docs/baseline.json` is absent, upload-artifact@v4) and inserts a RepoDoctor badge + `Checkup: npx repodoctor@latest .` line after the first README heading if no badge exists; skips existing files unless `--force`, prints actions, exits 2 on unexpected args.
 
 ## Browser build + web (docs/, scripts/build-browser.js)

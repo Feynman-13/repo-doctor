@@ -9,6 +9,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 Nothing yet.
 
+## [1.6.0] - 2026-12-12
+
+RepoDoctor results can now be consumed by code-scanning tooling.
+
+### Added
+
+- SARIF 2.1.0 output via `--sarif <path>` for code-scanning integration, with stable per-check fingerprints and `fail`/`warn` mapped to `error`/`warning` levels.
+- The GitHub Action accepts a `sarif` input; uploading that file remains an explicit caller step.
+
 ## [1.5.0] - 2026-12-12
 
 Bootstrap any repository with one command.
