@@ -172,13 +172,14 @@ test('real report.json shape is accepted (identical reports produce an empty dif
   const file = path.join(__dirname, '..', 'docs', 'demo', 'report.json');
   const report = JSON.parse(fs.readFileSync(file, 'utf8'));
   const d = diffReports(report, report);
-  assert.equal(report.checks.length, 28);
+  const count = report.checks.length;
+  assert.ok(count >= 36, `expected the demo report to include all checks, got ${count}`);
   assert.equal(d.delta, 0);
   assert.equal(d.gradeDelta, 'A → A (+0 grades)');
   assert.equal(d.fixed.length, 0);
   assert.equal(d.broken.length, 0);
   assert.equal(d.changed.length, 0);
-  assert.equal(d.unchanged, 28);
+  assert.equal(d.unchanged, count);
   assert.equal(d.summary, 'Score unchanged (A → A): fixed 0 checks, broke 0.');
 });
 

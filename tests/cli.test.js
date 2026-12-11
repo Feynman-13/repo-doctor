@@ -196,7 +196,14 @@ test('--fix-dry-run alone previews fixes for the checked directory', (t) => {
   const result = run([dir, '--fix-dry-run', '--quiet'], dir);
   assert.equal(result.status, 0, result.stderr);
   assert.match(result.stdout, /Dry run — fix in/);
-  assert.deepEqual(fs.readdirSync(dir).sort(), before);
+  // In GitHub Actions the CLI also emits repodoctor.html into the cwd; what
+  // matters here is that no *fixer* files were created.
+  assert.deepEqual(fs.readdirSync(dir).sort(), before.concat(
+    fs.existsSync(path.join(dir, 'repodoctor.html')) ? ['repodoctor.html'] : []
+  ).sort());
+  for (const file of ['CODE_OF_CONDUCT.md', 'CONTRIBUTING.md', 'SECURITY.md']) {
+    assert.ok(!fs.existsSync(path.join(dir, file)), `${file} must not be written in dry-run`);
+  }
 });
 
 test('a supplied token is never echoed', (t) => {
