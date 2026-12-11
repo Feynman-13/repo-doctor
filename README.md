@@ -2,7 +2,7 @@
 
 > **Give any repository a checkup in one command.**
 
-[![release](https://img.shields.io/badge/release-v1.3.0-blue)](https://github.com/Feynman-13/repo-doctor/releases/latest)
+[![release](https://img.shields.io/badge/release-v1.4.0-blue)](https://github.com/Feynman-13/repo-doctor/releases/latest)
 [![Node](https://img.shields.io/badge/node-%3E%3D18-green)](https://nodejs.org/)
 [![license](https://img.shields.io/badge/license-MIT-yellow)](LICENSE)
 [![CI](https://img.shields.io/badge/CI-workflow-blue)](https://github.com/Feynman-13/repo-doctor/actions/workflows/ci.yml)
@@ -212,7 +212,7 @@ IDs and weights are stable in v1. `skip` means a signal did not apply (for examp
 | `secret_scan` | security | Scans collected text for common secret patterns; matches are redacted | 8 |
 | `gitignore_env` | security | `.gitignore` covers `.env`, `node_modules`, and `dist`/`build` | 4 |
 | `activity` | activity | Newest commit within 90 days (warn ≤ 180 days) | 6 |
-| `bus_factor` | activity | Distinct commit authors: ≥3 pass, 2 warn, 1 fail | 5 |
+| `bus_factor` | activity | Distinct authors plus `Co-authored-by` trailers: ≥3 pass, 2 warn, 1 fail | 5 |
 | `issue_health` | activity | Closed ÷ (closed + open) issues ≥ 0.6 (GitHub only) | 4 |
 | `large_files` | hygiene | No tracked file >1 MB (warn 1–5 MB, fail >5 MB) | 3 |
 | `todo_density` | hygiene | TODO/FIXME per 1,000 lines < 1 (warn < 3) | 2 |

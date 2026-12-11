@@ -9,6 +9,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 Nothing yet.
 
+## [1.4.0] - 2026-12-12
+
+Bus-factor scoring now recognizes `Co-authored-by:` trailers.
+
+### Added
+
+- Local git history and GitHub commit messages are scanned for `Co-authored-by: Name <email>` trailers; those names count as distinct contributors alongside the git author.
+- Tests cover both a synthetic context and a real temporary git repository with two co-authored commits.
+
+### Changed
+
+- The passing detail now reads "N distinct authors and co-authors" rather than only counting commit authors.
+
 ## [1.3.0] - 2026-12-12
 
 The GitHub Action now writes its full checkup into the workflow job summary.

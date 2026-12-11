@@ -5,6 +5,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
+const { execFileSync } = require('node:child_process');
 
 const { CHECKS, runChecks, redactSecrets } = require('../lib/checks.js');
 const { scoreCheckResults, gradeFor, CATEGORY_WEIGHTS } = require('../lib/score.js');
@@ -359,6 +360,37 @@ test('local collection reads files and degrades gracefully outside a git repo', 
     assert.equal(ctx.packageInfo.name, 'demo');
     assert.deepEqual(ctx.commits, []);
     assert.equal(ctx.limits.truncated, false);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('co-authored-by trailers count toward the bus factor', () => {
+  const result = byId(runChecks(makeCtx({
+    commits: [{ author: 'Solo Maintainer', date: '2026-05-01T00:00:00.000Z' }],
+    coAuthors: ['Doc Writer', 'CI Helper']
+  })), 'bus_factor');
+  assert.equal(result.status, 'pass');
+  assert.match(result.detail, /3 distinct authors and co-authors/);
+});
+
+test('local collection reads co-authored-by trailers from git history', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'repodoctor-git-'));
+  const git = (args) => execFileSync('git', args, {
+    cwd: dir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'],
+    env: { ...process.env, GIT_AUTHOR_NAME: 'Maintainer', GIT_AUTHOR_EMAIL: 'm@example.test',
+      GIT_COMMITTER_NAME: 'Maintainer', GIT_COMMITTER_EMAIL: 'm@example.test' }
+  });
+  try {
+    fs.writeFileSync(path.join(dir, 'README.md'), '# Demo\n\n## Install\n\nnpm i\n\n## Usage\n\nnpm start\n');
+    git(['init', '-q']);
+    git(['add', 'README.md']);
+    git(['commit', '-q', '-m', 'Initial', '-m', 'Co-authored-by: Doc Writer <doc@example.test>']);
+    git(['commit', '-q', '--allow-empty', '-m', 'More', '-m', 'Co-authored-by: CI Helper <ci@example.test>']);
+    const ctx = await collectContext({ path: dir, maxFiles: 400 });
+    assert.deepEqual(ctx.coAuthors.sort(), ['CI Helper', 'Doc Writer']);
+    const bus = byId(runChecks(ctx), 'bus_factor');
+    assert.equal(bus.status, 'pass');
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }

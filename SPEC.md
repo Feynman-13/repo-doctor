@@ -85,7 +85,7 @@ Exact 36 check ids (in this order; a missing optional signal is `skip`, not `fai
 21 secret_scan (security,8) — regex for `ghp_`, `gho_`, `github_pat_`, `AKIA`, `-----BEGIN ... PRIVATE KEY-----`, `password\s*=\s*['"]...` in collected text; redact matches in detail.
 22 gitignore_env (security,4) — `.gitignore` includes `.env`, `node_modules`, `dist`/`build`.
 23 activity (activity,6) — newest commit within 90 days pass, 180 warn, else fail; `skip` if no commits.
-24 bus_factor (activity,5) — distinct authors from commits: ≥3 pass, 2 warn, 1 fail; `skip` if no commits.
+24 bus_factor (activity,5) — distinct git authors plus `Co-authored-by:` trailers: ≥3 pass, 2 warn, 1 fail; `skip` if no commits.
 25 issue_health (activity,4) — GitHub closed/(closed+open) ≥0.6 pass, ≥0.3 warn, else fail; `skip` without github.
 26 large_files (hygiene,3) — no tracked file >1 MB (warn 1–5 MB, fail >5 MB).
 27 todo_density (hygiene,2) — TODO/FIXME per 1000 lines <1 pass, <3 warn, else fail; `skip` if no code text.

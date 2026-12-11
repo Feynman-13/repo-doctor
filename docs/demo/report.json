@@ -46,9 +46,9 @@
       "weight": 10,
       "severity": "high",
       "status": "pass",
-      "detail": "README has heading, install and usage signals (13837 chars).",
+      "detail": "README has heading, install and usage signals (13861 chars).",
       "value": {
-        "chars": 13837,
+        "chars": 13861,
         "heading": true,
         "install": true,
         "usage": true
@@ -161,8 +161,8 @@
       "weight": 5,
       "severity": "medium",
       "status": "pass",
-      "detail": "2 release(s) or tag(s) found.",
-      "value": 2
+      "detail": "3 release(s) or tag(s) found.",
+      "value": 3
     },
     {
       "id": "dependabot",
@@ -322,7 +322,7 @@
       "weight": 2,
       "severity": "low",
       "status": "pass",
-      "detail": "0 TODO/FIXME marker(s) in 5643 lines.",
+      "detail": "0 TODO/FIXME marker(s) in 5697 lines.",
       "value": 0
     },
     {
@@ -429,11 +429,11 @@
     }
   ],
   "meta": {
-    "generatedAt": "2026-12-11T18:01:43.450Z",
+    "generatedAt": "2026-12-11T18:12:10.809Z",
     "source": "local",
     "name": "repo-doctor",
     "owner": "Feynman-13",
-    "durationMs": 281,
+    "durationMs": 341,
     "checksTotal": 36,
     "checksRun": 26
   }
