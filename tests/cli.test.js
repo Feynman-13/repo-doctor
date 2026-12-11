@@ -7,7 +7,7 @@ const os = require('os');
 const path = require('path');
 const { spawnSync } = require('node:child_process');
 
-const NODE = 'D:\\应用\\node.exe';
+const NODE = process.execPath;
 const ROOT = path.resolve(__dirname, '..');
 const CLI = path.join(ROOT, 'bin', 'repodoctor.js');
 
