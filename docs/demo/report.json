@@ -46,9 +46,9 @@
       "weight": 10,
       "severity": "high",
       "status": "pass",
-      "detail": "README has heading, install and usage signals (13861 chars).",
+      "detail": "README has heading, install and usage signals (15499 chars).",
       "value": {
-        "chars": 13861,
+        "chars": 15499,
         "heading": true,
         "install": true,
         "usage": true
@@ -181,8 +181,8 @@
       "weight": 8,
       "severity": "high",
       "status": "pass",
-      "detail": "Test directory has 4 file(s).",
-      "value": 4
+      "detail": "Test directory has 5 file(s).",
+      "value": 5
     },
     {
       "id": "test_script",
@@ -215,8 +215,8 @@
       "weight": 4,
       "severity": "medium",
       "status": "pass",
-      "detail": "4 test file(s) for 10 source file(s).",
-      "value": 0.4
+      "detail": "5 test file(s) for 10 source file(s).",
+      "value": 0.5
     },
     {
       "id": "lockfile",
@@ -318,7 +318,7 @@
       "weight": 2,
       "severity": "low",
       "status": "pass",
-      "detail": "0 TODO/FIXME marker(s) in 5697 lines.",
+      "detail": "0 TODO/FIXME marker(s) in 5982 lines.",
       "value": 0
     },
     {
@@ -414,11 +414,11 @@
   ],
   "recommendations": [],
   "meta": {
-    "generatedAt": "2026-12-11T18:12:18.822Z",
+    "generatedAt": "2026-12-11T18:27:14.513Z",
     "source": "local",
     "name": "repo-doctor",
     "owner": "Feynman-13",
-    "durationMs": 365,
+    "durationMs": 338,
     "checksTotal": 36,
     "checksRun": 26
   }

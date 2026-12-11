@@ -2,7 +2,7 @@
 
 > **Give any repository a checkup in one command.**
 
-[![release](https://img.shields.io/badge/release-v1.4.0-blue)](https://github.com/Feynman-13/repo-doctor/releases/latest)
+[![release](https://img.shields.io/badge/release-v1.5.0-blue)](https://github.com/Feynman-13/repo-doctor/releases/latest)
 [![Node](https://img.shields.io/badge/node-%3E%3D18-green)](https://nodejs.org/)
 [![license](https://img.shields.io/badge/license-MIT-yellow)](LICENSE)
 [![CI](https://img.shields.io/badge/CI-workflow-blue)](https://github.com/Feynman-13/repo-doctor/actions/workflows/ci.yml)
@@ -18,6 +18,42 @@ It has zero runtime dependencies, runs fully offline on any local clone, and can
 ![Generated health report](docs/assets/report-preview.png)
 
 ![Browser checker running against a public repository](docs/assets/online-preview.png)
+
+## Bootstrap in one command
+
+Bootstrap CI and a README badge for any repo in one shot:
+
+```sh
+npx repodoctor@latest init
+```
+
+It creates `.github/workflows/repodoctor.yml` and, if the README has no RepoDoctor badge yet, inserts a badge plus a `Checkup:` line (`npx repodoctor@latest .`) right after the first heading. It writes only in the current directory and never touches git history. Existing files are skipped unless you pass `--force`, which overwrites the workflow; an existing badge block is never duplicated.
+
+The generated workflow runs on push and pull requests to `main`/`master`, checks out with `actions/checkout@v4`, sets up Node.js 22 with `actions/setup-node@v4`, runs the checkup with HTML/JSON/Markdown outputs and `--no-color`, and uploads them with `actions/upload-artifact@v4`. A baseline comparison step is added only when `docs/baseline.json` does not exist yet. Shortened excerpt:
+
+```yaml
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+jobs:
+  checkup:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npx repodoctor@latest . -o docs/repodoctor-report.html -j docs/repodoctor-report.json -m docs/repodoctor-report.md --no-color
+      - run: npx repodoctor@latest . --baseline docs/baseline.json --no-color  # only when no baseline exists
+      - uses: actions/upload-artifact@v4
+        with:
+          name: repodoctor-report
+          path: docs/repodoctor-report.*
+```
+
+`init` prints what it created or skipped; unexpected arguments exit with code `2`.
 
 ## Quick start
 

@@ -9,6 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 Nothing yet.
 
+## [1.5.0] - 2026-12-12
+
+Bootstrap any repository with one command.
+
+### Added
+
+- **Bootstrap command:** `npx repodoctor@latest init [--force]` creates `.github/workflows/repodoctor.yml` (push/PR on `main`/`master`, `checkout@v4`, `setup-node@v4` with Node.js 22, checkup with HTML/JSON/Markdown outputs and `--no-color`, baseline comparison only when `docs/baseline.json` is absent, `upload-artifact@v4`) and inserts a RepoDoctor badge plus a `Checkup:` line (`npx repodoctor@latest .`) after the first README heading. Existing files are skipped unless `--force`; unexpected arguments exit 2.
+
 ## [1.4.0] - 2026-12-12
 
 Bus-factor scoring now recognizes `Co-authored-by:` trailers.

@@ -346,8 +346,133 @@ function diffApi(api, name) {
   return api[name];
 }
 
+// --- init ----------------------------------------------------------------
+
+const INIT_WORKFLOW_REL = '.github/workflows/repodoctor.yml';
+const INIT_README_REL = 'README.md';
+const INIT_BADGE_URL = 'https://github.com/Feynman-13/repo-doctor/releases/latest';
+const INIT_BADGE_LINE = `[![RepoDoctor](https://img.shields.io/badge/RepoDoctor-healthy-brightgreen)](${INIT_BADGE_URL})`;
+const INIT_CHECKUP_LINE = 'Checkup: `npx repodoctor@latest .`';
+
+function parseInitArgs(argv) {
+  let force = false;
+  for (const raw of argv) {
+    if (raw === '--force') {
+      force = true;
+      continue;
+    }
+    throw new Error(`init accepts only --force; unexpected argument: ${raw}`);
+  }
+  return { force };
+}
+
+function buildInitWorkflow(includeBaseline) {
+  const lines = [
+    'name: RepoDoctor',
+    '',
+    'on:',
+    '  push:',
+    '    branches: [main, master]',
+    '  pull_request:',
+    '    branches: [main, master]',
+    '',
+    'permissions:',
+    '  contents: read',
+    '',
+    'jobs:',
+    '  checkup:',
+    '    runs-on: ubuntu-latest',
+    '    steps:',
+    '      - name: Check out source',
+    '        uses: actions/checkout@v4',
+    '',
+    '      - name: Set up Node.js',
+    '        uses: actions/setup-node@v4',
+    '        with:',
+    "          node-version: '22'",
+    '',
+    '      - name: Run RepoDoctor checkup',
+    '        run: npx repodoctor@latest . -o docs/repodoctor-report.html -j docs/repodoctor-report.json -m docs/repodoctor-report.md --no-color'
+  ];
+  if (includeBaseline) {
+    lines.push(
+      '',
+      '      - name: Compare against baseline',
+      '        run: npx repodoctor@latest . --baseline docs/baseline.json --no-color'
+    );
+  }
+  lines.push(
+    '',
+    '      - name: Upload checkup artifacts',
+    '        uses: actions/upload-artifact@v4',
+    '        with:',
+    '          name: repodoctor-report',
+    '          path: |',
+    '            docs/repodoctor-report.html',
+    '            docs/repodoctor-report.json',
+    '            docs/repodoctor-report.md',
+    '          if-no-files-found: warn'
+  );
+  return `${lines.join('\n')}\n`;
+}
+
+function hasInitBadge(readme) {
+  if (readme.includes(INIT_CHECKUP_LINE)) return true;
+  // A static shields.io badge already linking to the latest release counts.
+  return /!\[[^\]]*\]\(https:\/\/img\.shields\.io\/[^)]*\)\]\([^)]*releases\/latest\)/i.test(readme);
+}
+
+function addInitBadge(readme) {
+  const nl = readme.includes('\r\n') ? '\r\n' : '\n';
+  const lines = readme.split(nl);
+  let heading = -1;
+  for (let i = 0; i < lines.length; i += 1) {
+    if (/^\uFEFF?\s{0,3}#{1,6}\s+\S/.test(lines[i])) {
+      heading = i;
+      break;
+    }
+  }
+  const block = ['', INIT_BADGE_LINE, '', INIT_CHECKUP_LINE];
+  if (heading === -1) return `${block.concat(lines).join(nl)}\n`;
+  const out = lines.slice(0, heading + 1).concat(block, lines.slice(heading + 1));
+  return out.join(nl);
+}
+
+function runInit(argv) {
+  const opts = parseInitArgs(argv);
+  const cwd = process.cwd();
+  const workflowPath = path.join(cwd, INIT_WORKFLOW_REL);
+  const readmePath = path.join(cwd, INIT_README_REL);
+  const baselinePath = path.join(cwd, 'docs', 'baseline.json');
+
+  // The baseline step is emitted at bootstrap time only when no baseline exists.
+  const workflow = buildInitWorkflow(!fs.existsSync(baselinePath));
+  if (!opts.force && fs.existsSync(workflowPath)) {
+    process.stdout.write(`Skipped existing ${INIT_WORKFLOW_REL} (use --force to overwrite).\n`);
+  } else {
+    fs.mkdirSync(path.dirname(workflowPath), { recursive: true });
+    fs.writeFileSync(workflowPath, workflow, 'utf8');
+    process.stdout.write(`Created ${INIT_WORKFLOW_REL}\n`);
+  }
+
+  const readme = fs.existsSync(readmePath) ? fs.readFileSync(readmePath, 'utf8') : '';
+  if (!hasInitBadge(readme)) {
+    const updated = addInitBadge(readme);
+    fs.writeFileSync(readmePath, updated, 'utf8');
+    process.stdout.write(readme ? `Updated ${INIT_README_REL}\n` : `Created ${INIT_README_REL}\n`);
+  }
+  // An existing badge block is preserved as-is (also under --force): never duplicate it.
+
+  process.stdout.write('RepoDoctor initialized.\n');
+}
+
 async function main() {
-  const opts = applyActionEnv(parseArgs(process.argv.slice(2)));
+  const args = process.argv.slice(2);
+  if (args.length && args[0] === 'init') {
+    runInit(args.slice(1));
+    return;
+  }
+  const opts = applyActionEnv(parseArgs(args));
   activeToken = opts.token;
 
   if (opts.help) {

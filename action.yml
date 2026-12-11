@@ -1,5 +1,5 @@
 name: 'RepoDoctor'
-description: 'Give any repository a checkup in one command — 36 checks across docs, automation, testing, dependencies, security, activity and hygiene.'
+description: 'Give any repository a checkup in one command — 36 checks across docs, automation, testing, dependencies, security, activity and hygiene.; bootstrap a repo with init'
 author: 'Feynman-13'
 
 branding:
