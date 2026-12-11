@@ -59,9 +59,9 @@ Local mode reads the same paths from disk, gets commits with `git log --pretty=f
 
 Status points: pass=1, warn=0.6, fail=0, skip/info excluded from denominator. Round score to nearest integer. Grade: ≥90 A, ≥80 B, ≥70 C, ≥60 D, else F.
 
-Categories (weights = sum of their check weights): `docs` 40, `automation` 27, `testing` 21, `dependencies` 15, `security` 12, `activity` 15, `hygiene` 7. Overall score uses check weights only; category weights are display metadata.
+Categories (display weights reported by `lib/score.js`, with the number of checks per category in parentheses): `docs` 40 (8), `automation` 27 (8), `testing` 21 (4), `dependencies` 15 (7), `security` 12 (2), `activity` 15 (3), `hygiene` 7 (4). Overall score uses check weights only; category weights are display metadata.
 
-Exact 28 check ids (in this order; a missing optional signal is `skip`, not `fail`):
+Exact 36 check ids (in this order; a missing optional signal is `skip`, not `fail`):
 1 readme (docs,10) — README exists and ≥400 chars with heading + install + usage signals.
 2 license (docs,8) — LICENSE* exists; `skip` only if ctx.github.license is null AND no local file? No: absent = fail.
 3 contributing (docs,5)
@@ -90,6 +90,16 @@ Exact 28 check ids (in this order; a missing optional signal is `skip`, not `fai
 26 large_files (hygiene,3) — no tracked file >1 MB (warn 1–5 MB, fail >5 MB).
 27 todo_density (hygiene,2) — TODO/FIXME per 1000 lines <1 pass, <3 warn, else fail; `skip` if no code text.
 28 editorconfig (hygiene,2) — `.editorconfig` exists.
+29 python_manifest (dependencies,3) — `skip` without any `.py` path; pass when `pyproject.toml`, `requirements.txt`, `Pipfile` or `poetry.lock` exists; otherwise fail with `pip freeze > requirements.txt`.
+30 python_venv_ignored (hygiene,2) — `skip` without any `.py` path; pass when `.gitignore` ignores `venv/`, `.venv/` or `env/`; warn otherwise with a fix to add `.venv/` (a bare `.env` does not count).
+31 go_module (dependencies,3) — `skip` without any `.go` path; pass with `go.mod` and `go.sum`; warn when `go.mod` exists without `go.sum`; fail without `go.mod`; fix `go mod init`.
+32 go_format_in_ci (automation,2) — `skip` without any `.go` path; pass when a CI workflow runs `gofmt`/`go fmt`/`go vet`; warn otherwise with `go fmt ./...` plus GitHub Actions docs.
+33 rust_manifest (dependencies,3) — `skip` without any `.rs` path; pass with `Cargo.toml` and `Cargo.lock`; warn when only `Cargo.toml` exists (library crates legitimately omit the lockfile); fail without either; fix `cargo init`.
+34 rust_format_in_ci (automation,2) — `skip` without any `.rs` path; pass when a CI workflow runs `cargo fmt` or `clippy`; warn otherwise with `cargo fmt --check --all` plus GitHub Actions docs.
+35 java_build_file (dependencies,3) — `skip` without any `.java`/`.kt` path; pass with `pom.xml`, `build.gradle`, `build.gradle.kts` or `build.sbt`; otherwise fail with Maven/Gradle docs.
+36 java_wrapper (automation,2) — `skip` without any `.java`/`.kt` path; pass with `mvnw`/`mvnw.cmd` or `gradlew`/`gradlew.bat`; warn otherwise with `mvn -N wrapper:wrapper` or `gradle wrapper`.
+
+Checks 29–36 are relevance-gated: a check `skip`s when its language is absent from `ctx.tree`/`ctx.files`, so repos without Python, Go, Rust or Java keep the score they had before v1.2.0. Language presence is detected from paths only (`.py`, `.go`, `.rs`, `.java`/`.kt`), never from `ctx.languages` alone.
 
 Every fail/warn must include a concrete `fix`: `template` for missing files, `command` for generated actions, `url` for GitHub settings (e.g. branch protection docs). Keep detail ≤180 chars, no fabricated data.
 
@@ -116,7 +126,7 @@ CLI flags: `repodoctor [path|owner/repo] [-o report.html] [-m report.md] [-j dat
 
 `scripts/build-browser.js` reads `lib/checks.js`, `lib/score.js`, `lib/report.js` and emits `docs/repodoctor.browser.js`: an IIFE assigning `window.RepoDoctor = { CHECKS, runChecks, scoreCheckResults, renderHtml, renderBadge }` after evaluating the three sources with a local `module`/`exports` shim. Regenerate after any lib change. No CDN, no inline `<script>` in generated HTML beyond the engine reference.
 
-`docs/index.html` = landing page: hero with live score demo, 28-check grid, install commands, sample terminal/Markdown/HTML output, CLI/Action examples, FAQ, CTA. `docs/online.html` = browser checker: input `owner/repo` or GitHub URL, `?repo=` autoload, calls minimal GitHub REST (repo, contents of important paths, languages, contributors, commits, releases), builds the same ctx shape, runs `RepoDoctor.runChecks` + `scoreCheckResults`, renders report. Show clear errors for API rate limits (403) and private repos. Beautiful responsive CSS, dark/light, no external requests except api.github.com.
+`docs/index.html` = landing page: hero with live score demo, 36-check grid, install commands, sample terminal/Markdown/HTML output, CLI/Action examples, FAQ, CTA. `docs/online.html` = browser checker: input `owner/repo` or GitHub URL, `?repo=` autoload, calls minimal GitHub REST (repo, contents of important paths, languages, contributors, commits, releases), builds the same ctx shape, runs `RepoDoctor.runChecks` + `scoreCheckResults`, renders report. Show clear errors for API rate limits (403) and private repos. Beautiful responsive CSS, dark/light, no external requests except api.github.com.
 
 `docs/demo/report.json` and `docs/demo/report.html` are generated from this repo itself by CLI after implementation.
 
@@ -126,7 +136,7 @@ CLI flags: `repodoctor [path|owner/repo] [-o report.html] [-m report.md] [-j dat
 
 `.github/workflows/ci.yml`: Node 18/20/22 matrix, explicit test files, also generates `report.json` artifact. `.github/workflows/pages.yml`: build demo report from self then deploy `/docs` with Pages. `.github/workflows/demo.yml`: run Action on push to main. `.github/dependabot.yml` uses `package-ecosystem: npm`.
 
-`README.md` must include: pitch, quick start, sample output, check catalog table (28 rows), outputs, GitHub Action YAML, "How scoring works", "What we deliberately don't do" (no fake data, no secret exfiltration), license, contribution. `CHANGELOG.md` starts at 1.0.0. `assets/banner.svg`, `assets/logo.svg`, `assets/badge-live.svg` (generated).
+`README.md` must include: pitch, quick start, sample output, check catalog table (36 rows), outputs, GitHub Action YAML, "How scoring works", "What we deliberately don't do" (no fake data, no secret exfiltration), license, contribution. `CHANGELOG.md` starts at 1.0.0. `assets/banner.svg`, `assets/logo.svg`, `assets/badge-live.svg` (generated).
 
 ## Rules for all agents
 - Only use the current model. No new npm dependencies. No network calls except GitHub public REST during collection and web view. No fabricated scores in docs — use placeholders marked `example` or generate from the real self-report.

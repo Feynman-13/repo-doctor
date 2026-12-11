@@ -74,7 +74,7 @@ footer{margin-top:34px;font-size:12px;color:var(--muted);text-align:center;line-
 <div class="hero-copy">
 <h1>Feynman-13/repo-doctor</h1>
 <div class="score-line">Score 96/100 <span class="grade grade-a">Grade A</span></div>
-<div class="subtle">26 of 28 checks run · source: local · 2026-12-11T17:48:23.742Z</div>
+<div class="subtle">26 of 36 checks run · source: local · 2026-12-11T17:53:12.600Z</div>
 </div>
 </div>
 <section aria-labelledby="cat-h">
@@ -128,7 +128,7 @@ footer{margin-top:34px;font-size:12px;color:var(--muted);text-align:center;line-
 <td><span class="pill pill-pass">✓ pass</span></td>
 <td>README is complete</td>
 <td>docs</td>
-<td class="detail">README has heading, install and usage signals (12599 chars).</td>
+<td class="detail">README has heading, install and usage signals (13674 chars).</td>
 </tr>
 <tr data-status="pass">
 <td><span class="pill pill-pass">✓ pass</span></td>
@@ -146,7 +146,7 @@ footer{margin-top:34px;font-size:12px;color:var(--muted);text-align:center;line-
 <td><span class="pill pill-pass">✓ pass</span></td>
 <td>Code of conduct exists</td>
 <td>docs</td>
-<td class="detail">Code of conduct present: templates/CODE_OF_CONDUCT.tpl.</td>
+<td class="detail">Code of conduct present: CODE_OF_CONDUCT.md.</td>
 </tr>
 <tr data-status="pass">
 <td><span class="pill pill-pass">✓ pass</span></td>
@@ -278,19 +278,67 @@ footer{margin-top:34px;font-size:12px;color:var(--muted);text-align:center;line-
 <td><span class="pill pill-pass">✓ pass</span></td>
 <td>No oversized tracked files</td>
 <td>hygiene</td>
-<td class="detail">Largest file: docs/assets/landing-preview.png is 0.27 MB.</td>
+<td class="detail">Largest file: assets/landing-shot.png is 0.27 MB.</td>
 </tr>
 <tr data-status="pass">
 <td><span class="pill pill-pass">✓ pass</span></td>
 <td>TODO/FIXME density is low</td>
 <td>hygiene</td>
-<td class="detail">0 TODO/FIXME marker(s) in 5148 lines.</td>
+<td class="detail">0 TODO/FIXME marker(s) in 5610 lines.</td>
 </tr>
 <tr data-status="pass">
 <td><span class="pill pill-pass">✓ pass</span></td>
 <td>.editorconfig exists</td>
 <td>hygiene</td>
 <td class="detail">.editorconfig present.</td>
+</tr>
+<tr data-status="skip">
+<td><span class="pill pill-skip">– skip</span></td>
+<td>Python dependency manifest exists</td>
+<td>dependencies</td>
+<td class="detail">No Python source files detected.</td>
+</tr>
+<tr data-status="skip">
+<td><span class="pill pill-skip">– skip</span></td>
+<td>Python virtualenv is git-ignored</td>
+<td>hygiene</td>
+<td class="detail">No Python source files detected.</td>
+</tr>
+<tr data-status="skip">
+<td><span class="pill pill-skip">– skip</span></td>
+<td>Go module has go.mod and go.sum</td>
+<td>dependencies</td>
+<td class="detail">No Go source files detected.</td>
+</tr>
+<tr data-status="skip">
+<td><span class="pill pill-skip">– skip</span></td>
+<td>CI runs gofmt or go vet</td>
+<td>automation</td>
+<td class="detail">No Go source files detected.</td>
+</tr>
+<tr data-status="skip">
+<td><span class="pill pill-skip">– skip</span></td>
+<td>Rust crate has Cargo.toml and Cargo.lock</td>
+<td>dependencies</td>
+<td class="detail">No Rust source files detected.</td>
+</tr>
+<tr data-status="skip">
+<td><span class="pill pill-skip">– skip</span></td>
+<td>CI runs cargo fmt or clippy</td>
+<td>automation</td>
+<td class="detail">No Rust source files detected.</td>
+</tr>
+<tr data-status="skip">
+<td><span class="pill pill-skip">– skip</span></td>
+<td>Java build file exists</td>
+<td>dependencies</td>
+<td class="detail">No Java or Kotlin source files detected.</td>
+</tr>
+<tr data-status="skip">
+<td><span class="pill pill-skip">– skip</span></td>
+<td>Java build wrapper is committed</td>
+<td>automation</td>
+<td class="detail">No Java or Kotlin source files detected.</td>
 </tr>
 </tbody>
 </table>

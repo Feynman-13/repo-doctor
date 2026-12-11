@@ -46,9 +46,9 @@
       "weight": 10,
       "severity": "high",
       "status": "pass",
-      "detail": "README has heading, install and usage signals (12599 chars).",
+      "detail": "README has heading, install and usage signals (13674 chars).",
       "value": {
-        "chars": 12599,
+        "chars": 13674,
         "heading": true,
         "install": true,
         "usage": true
@@ -81,8 +81,8 @@
       "weight": 4,
       "severity": "medium",
       "status": "pass",
-      "detail": "Code of conduct present: templates/CODE_OF_CONDUCT.tpl.",
-      "value": "templates/CODE_OF_CONDUCT.tpl"
+      "detail": "Code of conduct present: CODE_OF_CONDUCT.md.",
+      "value": "CODE_OF_CONDUCT.md"
     },
     {
       "id": "security_policy",
@@ -309,9 +309,9 @@
       "weight": 3,
       "severity": "low",
       "status": "pass",
-      "detail": "Largest file: docs/assets/landing-preview.png is 0.27 MB.",
+      "detail": "Largest file: assets/landing-shot.png is 0.27 MB.",
       "value": {
-        "path": "docs/assets/landing-preview.png",
+        "path": "assets/landing-shot.png",
         "bytes": 278049
       }
     },
@@ -322,7 +322,7 @@
       "weight": 2,
       "severity": "low",
       "status": "pass",
-      "detail": "0 TODO/FIXME marker(s) in 5148 lines.",
+      "detail": "0 TODO/FIXME marker(s) in 5610 lines.",
       "value": 0
     },
     {
@@ -334,6 +334,86 @@
       "status": "pass",
       "detail": ".editorconfig present.",
       "value": ".editorconfig"
+    },
+    {
+      "id": "python_manifest",
+      "title": "Python dependency manifest exists",
+      "category": "dependencies",
+      "weight": 3,
+      "severity": "low",
+      "status": "skip",
+      "detail": "No Python source files detected.",
+      "value": null
+    },
+    {
+      "id": "python_venv_ignored",
+      "title": "Python virtualenv is git-ignored",
+      "category": "hygiene",
+      "weight": 2,
+      "severity": "low",
+      "status": "skip",
+      "detail": "No Python source files detected.",
+      "value": null
+    },
+    {
+      "id": "go_module",
+      "title": "Go module has go.mod and go.sum",
+      "category": "dependencies",
+      "weight": 3,
+      "severity": "low",
+      "status": "skip",
+      "detail": "No Go source files detected.",
+      "value": null
+    },
+    {
+      "id": "go_format_in_ci",
+      "title": "CI runs gofmt or go vet",
+      "category": "automation",
+      "weight": 2,
+      "severity": "low",
+      "status": "skip",
+      "detail": "No Go source files detected.",
+      "value": null
+    },
+    {
+      "id": "rust_manifest",
+      "title": "Rust crate has Cargo.toml and Cargo.lock",
+      "category": "dependencies",
+      "weight": 3,
+      "severity": "low",
+      "status": "skip",
+      "detail": "No Rust source files detected.",
+      "value": null
+    },
+    {
+      "id": "rust_format_in_ci",
+      "title": "CI runs cargo fmt or clippy",
+      "category": "automation",
+      "weight": 2,
+      "severity": "low",
+      "status": "skip",
+      "detail": "No Rust source files detected.",
+      "value": null
+    },
+    {
+      "id": "java_build_file",
+      "title": "Java build file exists",
+      "category": "dependencies",
+      "weight": 3,
+      "severity": "low",
+      "status": "skip",
+      "detail": "No Java or Kotlin source files detected.",
+      "value": null
+    },
+    {
+      "id": "java_wrapper",
+      "title": "Java build wrapper is committed",
+      "category": "automation",
+      "weight": 2,
+      "severity": "low",
+      "status": "skip",
+      "detail": "No Java or Kotlin source files detected.",
+      "value": null
     }
   ],
   "recommendations": [
@@ -349,12 +429,12 @@
     }
   ],
   "meta": {
-    "generatedAt": "2026-12-11T17:48:23.742Z",
+    "generatedAt": "2026-12-11T17:53:12.600Z",
     "source": "local",
     "name": "repo-doctor",
     "owner": "Feynman-13",
-    "durationMs": 298,
-    "checksTotal": 28,
+    "durationMs": 288,
+    "checksTotal": 36,
     "checksRun": 26
   }
 }

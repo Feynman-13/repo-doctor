@@ -115,7 +115,7 @@ footer{border-top:1px solid var(--line);padding:30px 0 46px;color:var(--dim);fon
     <div class="intro">
       <span class="eyebrow"><span class="dot"></span> Browser checkup · Public GitHub repositories</span>
       <h1>Run a checkup, right here.</h1>
-      <p>The same 28 checks the CLI runs, executed in your browser against GitHub's public API. No install, no account, no data collected by us.</p>
+      <p>The same 36 checks the CLI runs, executed in your browser against GitHub's public API. Language-specific checks activate only when that language is present. No install, no account, no data collected by us.</p>
     </div>
 
     <form class="card" id="check-form" novalidate>
@@ -486,7 +486,7 @@ async function run(){
       limits:{truncated:truncated}
     };
 
-    setStatus('Running 28 checks…',true);
+    setStatus('Running 36 checks…',true);
     var results=RepoDoctor.runChecks(ctx);
     var report=RepoDoctor.scoreCheckResults(results,ctx);
     var html=RepoDoctor.renderHtml(report,{owner:ctx.owner,name:ctx.name});

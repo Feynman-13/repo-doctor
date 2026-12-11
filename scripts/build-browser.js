@@ -51,6 +51,7 @@ lines.push('  var __score = __modules.score || {};');
 lines.push('  var __report = __modules.report || {};');
 lines.push('');
 lines.push('  global.RepoDoctor = {');
+lines.push('    CHECK_COUNT: __checks.CHECKS ? __checks.CHECKS.length : 0,');
 lines.push('    CHECKS: __checks.CHECKS,');
 lines.push('    runChecks: __checks.runChecks,');
 lines.push('    scoreCheckResults: __score.scoreCheckResults,');

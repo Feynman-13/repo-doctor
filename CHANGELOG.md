@@ -9,6 +9,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 Nothing yet.
 
+## [1.2.0] - 2026-12-12
+
+Ecosystem-aware checks for Python, Go, Rust, and Java projects. See [issue #3](https://github.com/Feynman-13/repo-doctor/issues/3).
+
+### Added
+
+- **Language gating:** the new ecosystem checks activate only when that language is present in the repository; otherwise they are skipped and excluded from scoring, so a repository that does not use the language keeps the same score.
+- **`python_manifest`** — dependencies (weight 3): Python dependency manifest is present.
+- **`python_venv_ignored`** — hygiene (weight 2): Python virtual environment directory is git-ignored.
+- **`go_module`** — dependencies (weight 3): Go module file is present.
+- **`go_format_in_ci`** — automation (weight 2): CI runs a Go formatting check.
+- **`rust_manifest`** — dependencies (weight 3): Rust manifest is present.
+- **`rust_format_in_ci`** — automation (weight 2): CI runs a Rust formatting check.
+- **`java_build_file`** — dependencies (weight 3): Java build file is present.
+- **`java_wrapper`** — automation (weight 2): Maven or Gradle wrapper is present.
+
 ## [1.1.0] - 2026-12-12
 
 Adds baseline comparison so you can see exactly what a change improved or regressed between two runs. See [issue #2](https://github.com/Feynman-13/repo-doctor/issues/2).
@@ -43,6 +59,7 @@ First public release. RepoDoctor checks any Git repository in one command and re
 - **activity (3):** `activity` (6), `bus_factor` (5), `issue_health` (4).
 - **hygiene (3):** `large_files` (3), `todo_density` (2), `editorconfig` (2).
 
-[Unreleased]: https://github.com/Feynman-13/repo-doctor/compare/v1.1.0...HEAD
+[Unreleased]: https://github.com/Feynman-13/repo-doctor/compare/v1.2.0...HEAD
+[1.2.0]: https://github.com/Feynman-13/repo-doctor/releases/tag/v1.2.0
 [1.1.0]: https://github.com/Feynman-13/repo-doctor/releases/tag/v1.1.0
 [1.0.0]: https://github.com/Feynman-13/repo-doctor/releases/tag/v1.0.0

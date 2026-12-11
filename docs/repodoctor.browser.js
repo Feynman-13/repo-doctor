@@ -37,6 +37,41 @@ function hasTreePath(ctx, test) {
   return listTree(ctx).some((p) => typeof p === 'string' && test(p));
 }
 
+// All known paths: the tree is authoritative, with collected files as a
+// fallback/supplement so synthetic or truncated contexts still detect files.
+function pathsOf(ctx) {
+  const out = [];
+  const seen = new Set();
+  for (const p of listTree(ctx)) {
+    if (typeof p === 'string' && !seen.has(p)) { seen.add(p); out.push(p); }
+  }
+  for (const f of listFiles(ctx)) {
+    if (f && typeof f.path === 'string' && !seen.has(f.path)) { seen.add(f.path); out.push(f.path); }
+  }
+  return out;
+}
+
+function findPath(ctx, test) {
+  return pathsOf(ctx).find((p) => test(p)) || null;
+}
+
+function hasLanguage(ctx, test) {
+  return pathsOf(ctx).some((p) => test(p));
+}
+
+function workflowText(ctx) {
+  const parts = [];
+  for (const w of (Array.isArray(ctx.ciWorkflows) ? ctx.ciWorkflows : [])) {
+    if (w && typeof w.content === 'string') parts.push(w.content);
+  }
+  for (const f of listFiles(ctx)) {
+    if (f && /^\.github\/workflows\/.+\.ya?ml$/i.test(f.path) && typeof f.content === 'string') {
+      parts.push(f.content);
+    }
+  }
+  return parts.join('\n');
+}
+
 function clip(value, max) {
   const limit = max || 180;
   const text = String(value == null ? '' : value).replace(/\s+/g, ' ').trim();
@@ -114,6 +149,8 @@ const RELEASE_URL = 'https://docs.github.com/en/repositories/releasing-projects-
 const CONTRIBUTING_URL = 'https://docs.github.com/en/communities/setting-up-your-project-for-healthy-contributions/setting-guidelines-for-repository-contributors';
 const ISSUES_URL = 'https://docs.github.com/en/issues/tracking-your-work-with-issues/about-issues';
 const TEST_URL = 'https://nodejs.org/api/test.html';
+const ACTIONS_URL = 'https://docs.github.com/en/actions/writing-workflows/quickstart';
+const MAVEN_URL = 'https://maven.apache.org/guides/getting-started/maven-in-five-minutes.html';
 
 const CHECKS = [
   define('readme', 'README is complete', 'docs', 10, (ctx) => {
@@ -442,6 +479,119 @@ const CHECKS = [
     const f = findFile(ctx, (p) => /^\.editorconfig$/i.test(p));
     if (!f) return make(CHECKS[27], 'fail', 'No .editorconfig found.', null, fixTemplate('Add .editorconfig', 'EDITORCONFIG.tpl'));
     return make(CHECKS[27], 'pass', '.editorconfig present.', f.path);
+  }),
+
+  // ---- Ecosystem-aware checks (v1.2.0) -------------------------------------
+  // Each check is gated on its language being present so unrelated repos keep
+  // the same score they had before these checks were added.
+
+  define('python_manifest', 'Python dependency manifest exists', 'dependencies', 3, (ctx) => {
+    if (!hasLanguage(ctx, (p) => /\.py$/i.test(p))) {
+      return make(CHECKS[28], 'skip', 'No Python source files detected.', null);
+    }
+    const names = ['pyproject.toml', 'requirements.txt', 'pipfile', 'poetry.lock'];
+    const found = findPath(ctx, (p) => names.indexOf(String(p).split('/').pop().toLowerCase()) !== -1);
+    if (found) return make(CHECKS[28], 'pass', `Python dependency manifest present: ${found}.`, found);
+    return make(CHECKS[28], 'fail', 'No Python dependency manifest found.', null,
+      fixCommand('Add a Python dependency manifest', 'pip freeze > requirements.txt'));
+  }),
+
+  define('python_venv_ignored', 'Python virtualenv is git-ignored', 'hygiene', 2, (ctx) => {
+    if (!hasLanguage(ctx, (p) => /\.py$/i.test(p))) {
+      return make(CHECKS[29], 'skip', 'No Python source files detected.', null);
+    }
+    const text = textOf(ctx, (p) => /^\.gitignore$/i.test(p));
+    // A bare ".env" is not a virtualenv pattern; require venv, .venv or env/.
+    const pattern = /(?:^|\s)\.?venv(?:\/|$)|(?:^|\s)\.?env\/(?:$|\s)/im;
+    if (pattern.test(text)) {
+      return make(CHECKS[29], 'pass', '.gitignore covers a Python virtualenv directory.', true);
+    }
+    return make(CHECKS[29], 'warn', 'No Python virtualenv ignore rule found in .gitignore.', false,
+      fixCommand('Ignore the Python virtualenv', 'printf ".venv/\\n" >> .gitignore'));
+  }),
+
+  define('go_module', 'Go module has go.mod and go.sum', 'dependencies', 3, (ctx) => {
+    if (!hasLanguage(ctx, (p) => /\.go$/i.test(p))) {
+      return make(CHECKS[30], 'skip', 'No Go source files detected.', null);
+    }
+    const isMod = (p) => /(^|\/)go\.mod$/i.test(p);
+    const mod = findPath(ctx, isMod);
+    if (!mod) {
+      return make(CHECKS[30], 'fail', 'No go.mod found for the Go module.', null,
+        fixCommand('Initialize a Go module', 'go mod init'));
+    }
+    const sum = findPath(ctx, (p) => /(^|\/)go\.sum$/i.test(p));
+    if (sum) return make(CHECKS[30], 'pass', 'go.mod and go.sum are present.', { goMod: mod, goSum: sum });
+    const modText = textOf(ctx, isMod);
+    const hasDeps = /^\s*require\b/m.test(modText) || /\brequire\s+[A-Za-z0-9.-]+\.[A-Za-z]{2,}\//.test(modText);
+    const detail = hasDeps
+      ? 'go.sum is missing although go.mod declares dependencies.'
+      : 'go.sum is missing; no dependencies are declared in go.mod.';
+    return make(CHECKS[30], 'warn', detail, { goMod: mod, goSum: null },
+      fixCommand('Generate go.sum', 'go mod tidy'));
+  }),
+
+  define('go_format_in_ci', 'CI runs gofmt or go vet', 'automation', 2, (ctx) => {
+    if (!hasLanguage(ctx, (p) => /\.go$/i.test(p))) {
+      return make(CHECKS[31], 'skip', 'No Go source files detected.', null);
+    }
+    const text = workflowText(ctx);
+    if (/gofmt|go\s+(?:fmt|vet)\b/i.test(text)) {
+      return make(CHECKS[31], 'pass', 'A CI workflow runs gofmt, go fmt or go vet.', true);
+    }
+    const fix = fixUrl('Run gofmt in CI (go fmt ./...)', ACTIONS_URL);
+    fix.command = 'go fmt ./...';
+    return make(CHECKS[31], 'warn', 'No CI workflow runs gofmt, go fmt or go vet.', false, fix);
+  }),
+
+  define('rust_manifest', 'Rust crate has Cargo.toml and Cargo.lock', 'dependencies', 3, (ctx) => {
+    if (!hasLanguage(ctx, (p) => /\.rs$/i.test(p))) {
+      return make(CHECKS[32], 'skip', 'No Rust source files detected.', null);
+    }
+    const toml = findPath(ctx, (p) => /(^|\/)Cargo\.toml$/i.test(p));
+    if (!toml) {
+      return make(CHECKS[32], 'fail', 'No Cargo.toml found for the Rust crate.', null,
+        fixCommand('Initialize a Rust crate', 'cargo init'));
+    }
+    const lock = findPath(ctx, (p) => /(^|\/)Cargo\.lock$/i.test(p));
+    if (!lock) {
+      return make(CHECKS[32], 'warn', 'Cargo.toml is present but Cargo.lock is missing (common for libraries).', false,
+        fixCommand('Generate Cargo.lock', 'cargo generate-lockfile'));
+    }
+    return make(CHECKS[32], 'pass', 'Cargo.toml and Cargo.lock are present.', { cargoToml: toml, cargoLock: lock });
+  }),
+
+  define('rust_format_in_ci', 'CI runs cargo fmt or clippy', 'automation', 2, (ctx) => {
+    if (!hasLanguage(ctx, (p) => /\.rs$/i.test(p))) {
+      return make(CHECKS[33], 'skip', 'No Rust source files detected.', null);
+    }
+    const text = workflowText(ctx);
+    if (/cargo\s+fmt|clippy/i.test(text)) {
+      return make(CHECKS[33], 'pass', 'A CI workflow runs cargo fmt or clippy.', true);
+    }
+    const fix = fixUrl('Run cargo fmt in CI (cargo fmt --check --all)', ACTIONS_URL);
+    fix.command = 'cargo fmt --check --all';
+    return make(CHECKS[33], 'warn', 'No CI workflow runs cargo fmt or clippy.', false, fix);
+  }),
+
+  define('java_build_file', 'Java build file exists', 'dependencies', 3, (ctx) => {
+    if (!hasLanguage(ctx, (p) => /\.(java|kt)$/i.test(p))) {
+      return make(CHECKS[34], 'skip', 'No Java or Kotlin source files detected.', null);
+    }
+    const found = findPath(ctx, (p) => /(^|\/)(pom\.xml|build\.gradle(\.kts)?|build\.sbt)$/i.test(p));
+    if (found) return make(CHECKS[34], 'pass', `Java build file present: ${found}.`, found);
+    return make(CHECKS[34], 'fail', 'No pom.xml, build.gradle, build.gradle.kts or build.sbt found.', null,
+      fixUrl('Add a Java build file', MAVEN_URL));
+  }),
+
+  define('java_wrapper', 'Java build wrapper is committed', 'automation', 2, (ctx) => {
+    if (!hasLanguage(ctx, (p) => /\.(java|kt)$/i.test(p))) {
+      return make(CHECKS[35], 'skip', 'No Java or Kotlin source files detected.', null);
+    }
+    const found = findPath(ctx, (p) => /(^|\/)(mvnw(\.cmd)?|gradlew(\.bat)?)$/i.test(p));
+    if (found) return make(CHECKS[35], 'pass', `Build wrapper present: ${found}.`, found);
+    return make(CHECKS[35], 'warn', 'No Maven or Gradle wrapper is committed.', null,
+      fixCommand('Add a build wrapper (or: gradle wrapper)', 'mvn -N wrapper:wrapper'));
   })
 ];
 
@@ -1303,6 +1453,7 @@ module.exports = {
   var __report = __modules.report || {};
 
   global.RepoDoctor = {
+    CHECK_COUNT: __checks.CHECKS ? __checks.CHECKS.length : 0,
     CHECKS: __checks.CHECKS,
     runChecks: __checks.runChecks,
     scoreCheckResults: __score.scoreCheckResults,

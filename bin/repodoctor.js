@@ -30,7 +30,7 @@ const HELP = [
   '  --diff-json <file>      Write the baseline comparison as JSON',
   '  --print-diff            Print the terminal diff (with --quiet, print only it)',
   '  --fix <dir>             Apply file templates from fix plans in <dir>',
-  '  --fix-dry-run           With --fix, report plans without writing files',
+  '  --fix-dry-run           Preview fixes for the local target (implies --fix .)',
   '  --fail-under N          Exit 1 when the score is below N',
   '  --fail-delta N          Exit 1 when the score improvement is below N',
   '  --category a,b          Score/show only these categories (docs,automation,',
@@ -391,8 +391,18 @@ async function main() {
     process.stdout.write(`${diffApi(api, 'renderDiffTerminal')(diff, { color: !opts.noColor })}\n`);
   }
 
-  if (opts.fix) {
-    const targetDir = path.resolve(opts.fix);
+  // `--fix-dry-run` on its own should preview fixes for the checked local
+  // directory; requiring users to also pass `--fix .` is needlessly cryptic.
+  let fixTarget = opts.fix;
+  if (!fixTarget && opts.fixDryRun) {
+    const local = resolveTarget(opts.target).path;
+    if (!local) {
+      throw new Error('--fix-dry-run needs a local path; remote repositories cannot be modified');
+    }
+    fixTarget = local;
+  }
+  if (fixTarget) {
+    const targetDir = path.resolve(fixTarget);
     const plans = api.planFixes(report, { targetDir });
     const outcome = api.applyFixes(plans, { dryRun: opts.fixDryRun });
     const created = outcome.created || [];

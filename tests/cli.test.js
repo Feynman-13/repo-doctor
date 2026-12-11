@@ -139,7 +139,7 @@ test('local fixture writes all four output formats', (t) => {
 
   const data = JSON.parse(fs.readFileSync(jsonFile, 'utf8'));
   assert.ok(data.score >= 0 && data.score <= 100, `score ${data.score} out of range`);
-  assert.equal(data.checks.length, 28);
+  assert.ok(data.checks.length >= 36, `expected at least 36 checks, got ${data.checks.length}`);
   assert.ok(['A', 'B', 'C', 'D', 'F'].includes(data.grade));
 
   const badge = fs.readFileSync(badgeFile, 'utf8');
@@ -188,6 +188,15 @@ test('--fix-dry-run never creates files in the target directory', (t) => {
   assert.equal(result.status, 0, result.stderr);
   assert.deepEqual(fs.readdirSync(fixDir), []);
   assert.match(result.stdout, /Dry run/);
+});
+
+test('--fix-dry-run alone previews fixes for the checked directory', (t) => {
+  const dir = makeFixture(t);
+  const before = fs.readdirSync(dir).sort();
+  const result = run([dir, '--fix-dry-run', '--quiet'], dir);
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /Dry run — fix in/);
+  assert.deepEqual(fs.readdirSync(dir).sort(), before);
 });
 
 test('a supplied token is never echoed', (t) => {

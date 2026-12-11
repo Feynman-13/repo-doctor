@@ -24,7 +24,11 @@ const EXPECTED = [
   ['gitignore_env', 'security', 4], ['activity', 'activity', 6],
   ['bus_factor', 'activity', 5], ['issue_health', 'activity', 4],
   ['large_files', 'hygiene', 3], ['todo_density', 'hygiene', 2],
-  ['editorconfig', 'hygiene', 2]
+  ['editorconfig', 'hygiene', 2],
+  ['python_manifest', 'dependencies', 3], ['python_venv_ignored', 'hygiene', 2],
+  ['go_module', 'dependencies', 3], ['go_format_in_ci', 'automation', 2],
+  ['rust_manifest', 'dependencies', 3], ['rust_format_in_ci', 'automation', 2],
+  ['java_build_file', 'dependencies', 3], ['java_wrapper', 'automation', 2]
 ];
 
 function makeCtx(overrides) {
@@ -66,8 +70,8 @@ function fake(id, weight, status, category) {
   };
 }
 
-test('CHECKS has exactly 28 checks in the specified order, categories and weights', () => {
-  assert.equal(CHECKS.length, 28);
+test('CHECKS has exactly 36 checks in the specified order, categories and weights', () => {
+  assert.equal(CHECKS.length, 36);
   const actual = CHECKS.map((c) => [c.id, c.category, c.weight]);
   assert.deepEqual(actual, EXPECTED);
   assert.deepEqual(CATEGORY_WEIGHTS.map((c) => [c.name, c.weight]), [
@@ -80,7 +84,7 @@ test('all checks run without throwing on empty and minimal contexts', () => {
   const valid = new Set(['pass', 'warn', 'fail', 'skip', 'info']);
   for (const input of [undefined, {}, makeCtx()]) {
     const results = runChecks(input);
-    assert.equal(results.length, 28);
+    assert.equal(results.length, 36);
     assert.deepEqual(results.map((r) => r.id), EXPECTED.map((e) => e[0]));
     for (const r of results) {
       assert.ok(valid.has(r.status), `${r.id}: invalid status ${r.status}`);
@@ -204,6 +208,143 @@ test('branch_protection skips locally and reports GitHub state', () => {
   const failed = byId(runChecks(gh(false)), 'branch_protection');
   assert.equal(failed.status, 'fail');
   assert.ok(failed.fix && /github\.com/.test(failed.fix.url));
+});
+
+// ---- Ecosystem-aware checks (v1.2.0) ---------------------------------------
+
+const ECO_IDS = [
+  'python_manifest', 'python_venv_ignored', 'go_module', 'go_format_in_ci',
+  'rust_manifest', 'rust_format_in_ci', 'java_build_file', 'java_wrapper'
+];
+
+function ecoFile(path, content) {
+  return { path, size: (content || '').length, content: content || '' };
+}
+
+test('Python repo without a manifest or venv ignore yields fail and warn', () => {
+  const results = runChecks(makeCtx({
+    files: [ecoFile('src/app.py', 'print("hello")\n')],
+    tree: ['src/app.py']
+  }));
+  const manifest = byId(results, 'python_manifest');
+  const venv = byId(results, 'python_venv_ignored');
+  assert.equal(manifest.status, 'fail');
+  assert.match(manifest.fix.command, /requirements\.txt/);
+  assert.equal(venv.status, 'warn');
+  assert.match(venv.fix.command, /\.venv\//);
+});
+
+test('Python repo with a manifest and a real venv ignore passes both checks', () => {
+  const results = runChecks(makeCtx({
+    files: [
+      ecoFile('src/app.py', 'print("hello")\n'),
+      ecoFile('requirements.txt', 'requests==2.31.0\n'),
+      ecoFile('.gitignore', '__pycache__/\n.venv/\n.env\n')
+    ],
+    tree: ['src/app.py', 'requirements.txt', '.gitignore']
+  }));
+  assert.equal(byId(results, 'python_manifest').status, 'pass');
+  assert.equal(byId(results, 'python_venv_ignored').status, 'pass');
+});
+
+test('bare .env is not a Python virtualenv ignore pattern', () => {
+  const results = runChecks(makeCtx({
+    files: [ecoFile('app.py', 'x = 1\n'), ecoFile('.gitignore', '.env\n')],
+    tree: ['app.py', '.gitignore']
+  }));
+  assert.equal(byId(results, 'python_venv_ignored').status, 'warn');
+});
+
+test('Go repo with go.mod but no go.sum warns; missing go.mod fails', () => {
+  const withMod = runChecks(makeCtx({
+    files: [ecoFile('main.go', 'package main\n'), ecoFile('go.mod', 'module example.com/demo\n\ngo 1.21\n')],
+    tree: ['main.go', 'go.mod']
+  }));
+  const mod = byId(withMod, 'go_module');
+  assert.equal(mod.status, 'warn');
+  assert.ok(mod.fix && mod.fix.command);
+
+  const noMod = runChecks(makeCtx({
+    files: [ecoFile('main.go', 'package main\n')], tree: ['main.go']
+  }));
+  const failed = byId(noMod, 'go_module');
+  assert.equal(failed.status, 'fail');
+  assert.match(failed.fix.command, /go mod init/);
+});
+
+test('Rust library with only Cargo.toml warns; missing Cargo.toml fails', () => {
+  const lib = runChecks(makeCtx({
+    files: [ecoFile('src/lib.rs', 'pub fn ok() {}\n'), ecoFile('Cargo.toml', '[package]\nname = "lib"\n')],
+    tree: ['src/lib.rs', 'Cargo.toml']
+  }));
+  const manifest = byId(lib, 'rust_manifest');
+  assert.equal(manifest.status, 'warn');
+  assert.ok(manifest.fix && manifest.fix.command);
+
+  const empty = runChecks(makeCtx({
+    files: [ecoFile('src/main.rs', 'fn main() {}\n')], tree: ['src/main.rs']
+  }));
+  const failed = byId(empty, 'rust_manifest');
+  assert.equal(failed.status, 'fail');
+  assert.match(failed.fix.command, /cargo init/);
+});
+
+test('Java repo with pom.xml but no wrapper warns', () => {
+  const results = runChecks(makeCtx({
+    files: [ecoFile('src/Main.java', 'class Main {}\n'), ecoFile('pom.xml', '<project></project>\n')],
+    tree: ['src/Main.java', 'pom.xml']
+  }));
+  const wrapper = byId(results, 'java_wrapper');
+  assert.equal(wrapper.status, 'warn');
+  assert.match(wrapper.fix.command, /wrapper/);
+  assert.equal(byId(results, 'java_build_file').status, 'pass');
+
+  const noBuild = runChecks(makeCtx({
+    files: [ecoFile('src/Main.kt', 'fun main() {}\n')], tree: ['src/Main.kt']
+  }));
+  assert.equal(byId(noBuild, 'java_build_file').status, 'fail');
+  assert.ok(byId(noBuild, 'java_build_file').fix.url);
+});
+
+test('CI format checks pass on workflow commands and warn otherwise', () => {
+  const goWarn = runChecks(makeCtx({
+    files: [ecoFile('main.go', 'package main\n')], tree: ['main.go']
+  }));
+  assert.equal(byId(goWarn, 'go_format_in_ci').status, 'warn');
+  assert.ok(byId(goWarn, 'go_format_in_ci').fix.url);
+
+  const goPass = runChecks(makeCtx({
+    files: [ecoFile('main.go', 'package main\n')],
+    tree: ['main.go', '.github/workflows/ci.yml'],
+    ciWorkflows: [{ path: '.github/workflows/ci.yml', content: 'steps:\n  - run: gofmt -l .\n' }]
+  }));
+  assert.equal(byId(goPass, 'go_format_in_ci').status, 'pass');
+
+  const rustPass = runChecks(makeCtx({
+    files: [ecoFile('src/lib.rs', 'fn ok() {}\n')],
+    tree: ['src/lib.rs', '.github/workflows/ci.yml'],
+    ciWorkflows: [{ path: '.github/workflows/ci.yml', content: 'run: cargo clippy --all-targets\n' }]
+  }));
+  assert.equal(byId(rustPass, 'rust_format_in_ci').status, 'pass');
+});
+
+test('a plain JavaScript repo skips all eight ecosystem checks', () => {
+  const results = runChecks(makeCtx({
+    files: [ecoFile('index.js', 'module.exports = 1;\n')], tree: ['index.js']
+  }));
+  for (const id of ECO_IDS) {
+    assert.equal(byId(results, id).status, 'skip', id);
+    assert.equal(byId(results, id).fix, undefined, id);
+  }
+});
+
+test('category counts include the eight new ecosystem checks', () => {
+  const counts = {};
+  for (const c of CHECKS) counts[c.category] = (counts[c.category] || 0) + 1;
+  assert.deepEqual(counts, {
+    docs: 8, automation: 8, testing: 4, dependencies: 7,
+    security: 2, activity: 3, hygiene: 4
+  });
 });
 
 test('local collection reads files and degrades gracefully outside a git repo', async () => {

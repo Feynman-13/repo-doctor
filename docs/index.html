@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
 <title>RepoDoctor — Give any repository a checkup in one command</title>
-<meta name="description" content="RepoDoctor runs 28 honest repository-health checks across 7 categories and tells you exactly what to fix. Zero runtime dependencies, Node 18+, works offline and online.">
+<meta name="description" content="RepoDoctor runs 36 honest repository-health checks across 7 categories and tells you exactly what to fix. Zero runtime dependencies, Node 18+, works offline and online.">
 <style>
 :root{
   --bg:#070d0a;--bg2:#0a1310;--panel:#0e1a15;--panel2:#12231c;
@@ -239,7 +239,7 @@ footer{padding:46px 0 60px;color:var(--dim);font-size:13px}
     <div>
       <span class="eyebrow"><span class="dot"></span> Open source · Node 18+ · Zero runtime dependencies</span>
       <h1>Give any repository a <span class="accent">checkup</span> in one command.</h1>
-      <p class="lede">RepoDoctor runs 28 honest checks across 7 categories, then tells you the exact files, commands and settings to fix what it finds. Works offline on any local clone — or in your browser on a public GitHub repo.</p>
+      <p class="lede">RepoDoctor runs 36 honest checks across 7 categories, then tells you the exact files, commands and settings to fix what it finds. Works offline on any local clone — or in your browser on a public GitHub repo.</p>
       <div class="hero-actions">
         <a class="btn btn-primary" href="online.html">Check a repo online <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>
         <a class="btn btn-ghost" href="#checks">See what it checks</a>
@@ -275,15 +275,16 @@ footer{padding:46px 0 60px;color:var(--dim);font-size:13px}
   <div class="wrap">
     <div class="sec-head">
       <span class="kicker">What it checks</span>
-      <h2 class="sec">28 checks. Seven categories. No guesswork.</h2>
+      <h2 class="sec">36 checks. Seven categories. No guesswork.</h2>
       <p>Every check is deterministic and evidence-based. Missing optional signals are skipped — never failed — and every fail or warning comes with a concrete, copyable fix.</p>
     </div>
     <div class="stats">
-      <div class="stat"><b>28</b><span>individual checks</span></div>
+      <div class="stat"><b>36</b><span>individual checks</span></div>
       <div class="stat"><b>7</b><span>weighted categories</span></div>
       <div class="stat"><b>0</b><span>runtime dependencies</span></div>
       <div class="stat"><b>18+</b><span>Node.js version</span></div>
     </div>
+    <p class="tip">Language checks activate only when that language is present.</p>
 
     <article class="group">
       <div class="group-head"><span class="group-ico"><svg class="icon" aria-hidden="true"><use href="#i-doc"/></svg></span><h3>Documentation</h3><span class="weight">weight 40</span><span class="count">8 checks</span></div>
@@ -300,13 +301,16 @@ footer{padding:46px 0 60px;color:var(--dim);font-size:13px}
     </article>
 
     <article class="group">
-      <div class="group-head"><span class="group-ico"><svg class="icon" aria-hidden="true"><use href="#i-bolt"/></svg></span><h3>Automation</h3><span class="weight">weight 27</span><span class="count">5 checks</span></div>
+      <div class="group-head"><span class="group-ico"><svg class="icon" aria-hidden="true"><use href="#i-bolt"/></svg></span><h3>Automation</h3><span class="weight">weight 27</span><span class="count">8 checks</span></div>
       <ul class="checks">
         <li><div><code>ci_workflow</code><span class="lbl">CI workflow files</span></div></li>
         <li><div><code>ci_matrix</code><span class="lbl">Matrix builds</span></div></li>
         <li><div><code>branch_protection</code><span class="lbl">Branch protection (GitHub)</span></div></li>
         <li><div><code>releases</code><span class="lbl">Releases or tags</span></div></li>
         <li><div><code>dependabot</code><span class="lbl">Dependabot config</span></div></li>
+        <li><div><code>go_format_in_ci</code><span class="lbl">gofmt in CI</span></div></li>
+        <li><div><code>rust_format_in_ci</code><span class="lbl">cargo fmt in CI</span></div></li>
+        <li><div><code>java_wrapper</code><span class="lbl">Maven / Gradle wrapper</span></div></li>
       </ul>
     </article>
 
@@ -321,11 +325,15 @@ footer{padding:46px 0 60px;color:var(--dim);font-size:13px}
     </article>
 
     <article class="group">
-      <div class="group-head"><span class="group-ico"><svg class="icon" aria-hidden="true"><use href="#i-box"/></svg></span><h3>Dependencies</h3><span class="weight">weight 15</span><span class="count">3 checks</span></div>
+      <div class="group-head"><span class="group-ico"><svg class="icon" aria-hidden="true"><use href="#i-box"/></svg></span><h3>Dependencies</h3><span class="weight">weight 15</span><span class="count">7 checks</span></div>
       <ul class="checks">
         <li><div><code>lockfile</code><span class="lbl">Lockfile present</span></div></li>
         <li><div><code>dep_count</code><span class="lbl">Dependency count</span></div></li>
         <li><div><code>package_metadata</code><span class="lbl">Package metadata</span></div></li>
+        <li><div><code>python_manifest</code><span class="lbl">Python manifest</span></div></li>
+        <li><div><code>go_module</code><span class="lbl">go.mod present</span></div></li>
+        <li><div><code>rust_manifest</code><span class="lbl">Cargo.toml present</span></div></li>
+        <li><div><code>java_build_file</code><span class="lbl">pom.xml / build.gradle</span></div></li>
       </ul>
     </article>
 
@@ -338,7 +346,7 @@ footer{padding:46px 0 60px;color:var(--dim);font-size:13px}
     </article>
 
     <article class="group">
-      <div class="group-head"><span class="group-ico"><svg class="icon" aria-hidden="true"><use href="#i-pulse"/></svg></span><h3>Activity</h3><span class="weight">weight 19</span><span class="count">3 checks</span></div>
+      <div class="group-head"><span class="group-ico"><svg class="icon" aria-hidden="true"><use href="#i-pulse"/></svg></span><h3>Activity</h3><span class="weight">weight 15</span><span class="count">3 checks</span></div>
       <ul class="checks">
         <li><div><code>activity</code><span class="lbl">Recent commits</span></div></li>
         <li><div><code>bus_factor</code><span class="lbl">Distinct authors</span></div></li>
@@ -347,11 +355,12 @@ footer{padding:46px 0 60px;color:var(--dim);font-size:13px}
     </article>
 
     <article class="group">
-      <div class="group-head"><span class="group-ico"><svg class="icon" aria-hidden="true"><use href="#i-spark"/></svg></span><h3>Hygiene</h3><span class="weight">weight 7</span><span class="count">3 checks</span></div>
+      <div class="group-head"><span class="group-ico"><svg class="icon" aria-hidden="true"><use href="#i-spark"/></svg></span><h3>Hygiene</h3><span class="weight">weight 7</span><span class="count">4 checks</span></div>
       <ul class="checks">
         <li><div><code>large_files</code><span class="lbl">Large tracked files</span></div></li>
         <li><div><code>todo_density</code><span class="lbl">TODO / FIXME density</span></div></li>
         <li><div><code>editorconfig</code><span class="lbl">EditorConfig</span></div></li>
+        <li><div><code>python_venv_ignored</code><span class="lbl">Virtualenv ignored</span></div></li>
       </ul>
     </article>
   </div>
@@ -443,7 +452,7 @@ repodoctor . --fail-under 80</code></pre>
     <div class="cta">
       <div>
         <h3>No install? No problem.</h3>
-        <p>The online checker runs the very same engine in your browser against any public GitHub repository. Paste <code style="font-family:var(--mono)">owner/repo</code> or a GitHub URL and get an actionable health report in seconds.</p>
+        <p>The online checker runs all 36 checks with the very same engine in your browser against any public GitHub repository. Paste <code style="font-family:var(--mono)">owner/repo</code> or a GitHub URL and get an actionable health report in seconds.</p>
       </div>
       <a class="btn btn-primary" href="online.html">Open online checker <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>
     </div>
@@ -466,7 +475,7 @@ repodoctor . --fail-under 80</code></pre>
       </details>
       <details>
         <summary>How does the scoring work?</summary>
-        <p>Each of the 28 checks passes (1.0), warns (0.6) or fails (0.0); skipped and informational checks are excluded from the denominator. Results are weighted by category, averaged and rounded to a score from 0 to 100. Grades are A at 90+, B at 80+, C at 70+, D at 60+, and F below that. Missing optional signals are skipped rather than failed, so a repository is never punished for a setting it cannot have.</p>
+        <p>Each of the 36 checks passes (1.0), warns (0.6) or fails (0.0); skipped and informational checks are excluded from the denominator. Results are weighted by category, averaged and rounded to a score from 0 to 100. Grades are A at 90+, B at 80+, C at 70+, D at 60+, and F below that. Missing optional signals are skipped rather than failed, so a repository is never punished for a setting it cannot have.</p>
       </details>
       <details>
         <summary>Which languages and project types are supported?</summary>
