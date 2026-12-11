@@ -1,5 +1,5 @@
 {
-  "score": 96,
+  "score": 100,
   "grade": "A",
   "categories": [
     {
@@ -29,7 +29,7 @@
     },
     {
       "name": "activity",
-      "score": 55,
+      "score": 100,
       "weight": 15
     },
     {
@@ -284,13 +284,9 @@
       "category": "activity",
       "weight": 5,
       "severity": "medium",
-      "status": "fail",
-      "detail": "Only 1 commit author.",
-      "value": 1,
-      "fix": {
-        "title": "Invite contributors",
-        "url": "https://docs.github.com/en/communities/setting-up-your-project-for-healthy-contributions/setting-guidelines-for-repository-contributors"
-      }
+      "status": "pass",
+      "detail": "4 distinct authors and co-authors.",
+      "value": 4
     },
     {
       "id": "issue_health",
@@ -416,24 +412,13 @@
       "value": null
     }
   ],
-  "recommendations": [
-    {
-      "id": "bus_factor",
-      "title": "Multiple contributors",
-      "detail": "Only 1 commit author.",
-      "impact": 5,
-      "fix": {
-        "title": "Invite contributors",
-        "url": "https://docs.github.com/en/communities/setting-up-your-project-for-healthy-contributions/setting-guidelines-for-repository-contributors"
-      }
-    }
-  ],
+  "recommendations": [],
   "meta": {
-    "generatedAt": "2026-12-11T18:12:10.809Z",
+    "generatedAt": "2026-12-11T18:12:18.822Z",
     "source": "local",
     "name": "repo-doctor",
     "owner": "Feynman-13",
-    "durationMs": 341,
+    "durationMs": 365,
     "checksTotal": 36,
     "checksRun": 26
   }
