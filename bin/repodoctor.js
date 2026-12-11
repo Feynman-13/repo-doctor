@@ -246,6 +246,25 @@ function applyActionEnv(opts) {
   return opts;
 }
 
+function writeActionSummary(report, meta, diff, api) {
+  const file = process.env.GITHUB_STEP_SUMMARY;
+  if (!file) return;
+  const chunks = [
+    `## RepoDoctor checkup — ${report.grade} (${report.score}/100)\n\n`,
+    api.renderMarkdown(report, meta),
+    '\n'
+  ];
+  if (diff && typeof api.renderDiffMarkdown === 'function') {
+    chunks.push('\n### Baseline comparison\n\n', api.renderDiffMarkdown(diff, meta), '\n');
+  }
+  try {
+    fs.appendFileSync(file, chunks.join(''), 'utf8');
+  } catch (err) {
+    process.stderr.write(`repodoctor: could not write GITHUB_STEP_SUMMARY: ${safeMessage(err)}\n`);
+    process.exitCode = 2;
+  }
+}
+
 function outputList(value) {
   if (Array.isArray(value)) return value.map(label).join(',');
   if (value === null || value === undefined) return '';
@@ -419,6 +438,7 @@ async function main() {
   }
 
   writeActionOutputs(report, opts, diff);
+  writeActionSummary(report, meta, diff, api);
 
   if (opts.failUnder !== null && Number(report.score) < opts.failUnder) {
     process.exitCode = 1;

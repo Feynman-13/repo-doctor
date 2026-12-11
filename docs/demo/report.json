@@ -46,9 +46,9 @@
       "weight": 10,
       "severity": "high",
       "status": "pass",
-      "detail": "README has heading, install and usage signals (13674 chars).",
+      "detail": "README has heading, install and usage signals (13837 chars).",
       "value": {
-        "chars": 13674,
+        "chars": 13837,
         "heading": true,
         "install": true,
         "usage": true
@@ -322,7 +322,7 @@
       "weight": 2,
       "severity": "low",
       "status": "pass",
-      "detail": "0 TODO/FIXME marker(s) in 5610 lines.",
+      "detail": "0 TODO/FIXME marker(s) in 5643 lines.",
       "value": 0
     },
     {
@@ -429,11 +429,11 @@
     }
   ],
   "meta": {
-    "generatedAt": "2026-12-11T17:53:12.600Z",
+    "generatedAt": "2026-12-11T18:01:43.450Z",
     "source": "local",
     "name": "repo-doctor",
     "owner": "Feynman-13",
-    "durationMs": 288,
+    "durationMs": 281,
     "checksTotal": 36,
     "checksRun": 26
   }

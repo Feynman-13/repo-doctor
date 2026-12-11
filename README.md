@@ -2,7 +2,7 @@
 
 > **Give any repository a checkup in one command.**
 
-[![release](https://img.shields.io/badge/release-v1.2.0-blue)](https://github.com/Feynman-13/repo-doctor/releases/latest)
+[![release](https://img.shields.io/badge/release-v1.3.0-blue)](https://github.com/Feynman-13/repo-doctor/releases/latest)
 [![Node](https://img.shields.io/badge/node-%3E%3D18-green)](https://nodejs.org/)
 [![license](https://img.shields.io/badge/license-MIT-yellow)](LICENSE)
 [![CI](https://img.shields.io/badge/CI-workflow-blue)](https://github.com/Feynman-13/repo-doctor/actions/workflows/ci.yml)
@@ -276,7 +276,7 @@ jobs:
 ```
 
 Action inputs: `repo`, `path`, `token`, `html`, `markdown`, `badge`, `fail-under`, `fix`, plus `baseline`, `diff-markdown`, `diff-json`, and `fail-delta` for comparing runs.
-Action outputs: `score`, `grade`, `report`, plus `delta`, `fixed`, and `broken` when a baseline is supplied.
+Action outputs: `score`, `grade`, `report`, plus `delta`, `fixed`, and `broken` when a baseline is supplied. The full Markdown checkup — and the baseline diff when configured — is also appended to the workflow job summary automatically, so no extra upload step is needed.
 
 ## What we deliberately don't do
 

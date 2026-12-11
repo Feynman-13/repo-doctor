@@ -9,6 +9,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 Nothing yet.
 
+## [1.3.0] - 2026-12-12
+
+The GitHub Action now writes its full checkup into the workflow job summary.
+
+### Added
+
+- The Action appends the same Markdown report shown by `report.md` to `$GITHUB_STEP_SUMMARY`, including the baseline comparison when `baseline` is configured. Opening a workflow run now shows the checks, score, grade, fix checklist and category table without downloading an artifact.
+
+### Changed
+
+- `action.yml` description now correctly says 36 checks instead of the pre-v1.2.0 count of 28.
+
 ## [1.2.0] - 2026-12-12
 
 Ecosystem-aware checks for Python, Go, Rust, and Java projects. See [issue #3](https://github.com/Feynman-13/repo-doctor/issues/3).

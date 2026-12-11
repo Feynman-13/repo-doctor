@@ -219,6 +219,7 @@ test('GitHub Action inputs and GITHUB_OUTPUT are honored', (t) => {
   const dir = makeFixture(t);
   const html = path.join(dir, 'action-report.html');
   const outputs = path.join(dir, 'github-output.txt');
+  const summary = path.join(dir, 'github-summary.md');
   const result = run(['--quiet', '--no-color'], dir, {
     GITHUB_ACTIONS: 'true',
     INPUT_REPO: '',
@@ -229,7 +230,8 @@ test('GitHub Action inputs and GITHUB_OUTPUT are honored', (t) => {
     INPUT_BADGE: '',
     INPUT_FAIL_UNDER: '0',
     INPUT_FIX: '',
-    GITHUB_OUTPUT: outputs
+    GITHUB_OUTPUT: outputs,
+    GITHUB_STEP_SUMMARY: summary
   });
   assert.equal(result.status, 0, result.stderr);
   assert.ok(fs.existsSync(html), 'INPUT_HTML was ignored');
@@ -237,6 +239,9 @@ test('GitHub Action inputs and GITHUB_OUTPUT are honored', (t) => {
   assert.match(written, /^score=\d+$/m);
   assert.match(written, /^grade=[A-F]$/m);
   assert.ok(written.includes(`report=${html}`), 'report path missing from GITHUB_OUTPUT');
+  const summaryText = fs.readFileSync(summary, 'utf8');
+  assert.match(summaryText, /^## RepoDoctor checkup — [A-F] \(\d+\/100\)/m);
+  assert.match(summaryText, /\*\*Score: \d+\/100 — Grade [A-F]\*\*/);
 });
 
 test('explicit CLI flags override GitHub Action env inputs', (t) => {
