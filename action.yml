@@ -7,8 +7,9 @@ branding:
   color: 'green'
 
 # The node20 runner maps every `with:` key below to an INPUT_<NAME> environment
-# variable (hyphens become underscores, names are uppercased). bin/repodoctor.js
-# reads those INPUT_* variables directly, so this action needs no separate entry.
+# variable (uppercased). GitHub preserves hyphens in that name, while some
+# callers use underscores; bin/repodoctor.js accepts both spellings, so this
+# action needs no separate entry.
 inputs:
   repo:
     description: 'GitHub repository as owner/repo, or an empty string to check the local workspace checkout.'
@@ -34,6 +35,22 @@ inputs:
     description: 'Output path for the generated SVG badge, or an empty string to skip it.'
     required: false
     default: ''
+  baseline:
+    description: 'Path to a previously saved RepoDoctor JSON report to compare against.'
+    required: false
+    default: ''
+  diff-markdown:
+    description: 'Output path for the baseline comparison as Markdown, or an empty string to skip it.'
+    required: false
+    default: ''
+  diff-json:
+    description: 'Output path for the baseline comparison as JSON, or an empty string to skip it.'
+    required: false
+    default: ''
+  fail-delta:
+    description: 'Minimum score improvement over the baseline; 0 disables the threshold.'
+    required: false
+    default: '0'
   fail-under:
     description: 'Minimum score that must be reached or the step fails; 0 disables the threshold.'
     required: false
@@ -50,6 +67,12 @@ outputs:
     description: 'Letter grade from A to F.'
   report:
     description: 'Path of the generated HTML report.'
+  delta:
+    description: 'Score change versus the baseline report (written when baseline is set).'
+  fixed:
+    description: 'Comma-separated ids of checks fixed since the baseline (written when baseline is set).'
+  broken:
+    description: 'Comma-separated ids of checks broken since the baseline (written when baseline is set).'
 
 runs:
   using: 'node20'

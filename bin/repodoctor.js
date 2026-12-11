@@ -25,9 +25,14 @@ const HELP = [
   '  -m, --markdown <file>   Write a README-ready Markdown report',
   '  -j, --json <file>       Write the full report as JSON',
   '  -b, --badge <file>      Write a flat SVG grade badge',
+  '  --baseline <file.json>  Compare against a previously saved JSON report',
+  '  --diff-markdown <file>  Write the baseline comparison as Markdown',
+  '  --diff-json <file>      Write the baseline comparison as JSON',
+  '  --print-diff            Print the terminal diff (with --quiet, print only it)',
   '  --fix <dir>             Apply file templates from fix plans in <dir>',
   '  --fix-dry-run           With --fix, report plans without writing files',
   '  --fail-under N          Exit 1 when the score is below N',
+  '  --fail-delta N          Exit 1 when the score improvement is below N',
   '  --category a,b          Score/show only these categories (docs,automation,',
   '                          testing,dependencies,security,activity,hygiene)',
   '  --token T               GitHub token for API calls (never printed)',
@@ -36,7 +41,8 @@ const HELP = [
   '  -h, --help              Show this help and exit',
   '  -v, --version           Print the version and exit',
   '',
-  'Exit codes: 0 success, 1 score below --fail-under, 2 fatal error.',
+  'Exit codes: 0 success, 1 score below --fail-under or delta below',
+  '           --fail-delta, 2 fatal error.',
   `RepoDoctor ${VERSION} — https://github.com/Feynman-13/repo-doctor`
 ].join('\n');
 
@@ -45,11 +51,14 @@ const VALUE_FLAGS = new Map([
   ['-m', 'markdown'], ['--markdown', 'markdown'],
   ['-j', 'json'], ['--json', 'json'],
   ['-b', 'badge'], ['--badge', 'badge'],
-  ['--fix', 'fix'], ['--fail-under', 'failUnder'],
+  ['--baseline', 'baseline'],
+  ['--diff-markdown', 'diffMarkdown'], ['--diff-json', 'diffJson'],
+  ['--fix', 'fix'], ['--fail-under', 'failUnder'], ['--fail-delta', 'failDelta'],
   ['--category', 'categories'], ['--token', 'token']
 ]);
 
 const BOOL_FLAGS = new Map([
+  ['--print-diff', 'printDiff'],
   ['--fix-dry-run', 'fixDryRun'],
   ['--no-color', 'noColor'],
   ['--quiet', 'quiet'],
@@ -72,9 +81,14 @@ function parseArgs(argv) {
     markdown: null,
     json: null,
     badge: null,
+    baseline: null,
+    diffMarkdown: null,
+    diffJson: null,
+    printDiff: false,
     fix: null,
     fixDryRun: false,
     failUnder: null,
+    failDelta: null,
     categories: null,
     token: null,
     noColor: false,
@@ -110,10 +124,11 @@ function parseArgs(argv) {
           const category = part.trim().toLowerCase();
           if (category) categories.push(category);
         }
-      } else if (key === 'failUnder') {
+      } else if (key === 'failUnder' || key === 'failDelta') {
         const number = Number(value);
-        if (!Number.isFinite(number)) throw new Error(`Invalid --fail-under value: ${value}`);
-        opts.failUnder = number;
+        const flag = key === 'failUnder' ? '--fail-under' : '--fail-delta';
+        if (!Number.isFinite(number)) throw new Error(`Invalid ${flag} value: ${value}`);
+        opts[key] = number;
       } else {
         opts[key] = value;
       }
@@ -151,9 +166,26 @@ function parseArgs(argv) {
 function applyActionEnv(opts) {
   const env = process.env;
   const provided = opts.provided || new Set();
+  // GitHub Actions preserves hyphens in INPUT_* names, but many callers use
+  // the underscored spelling. Accept both (preferring the exact name).
   const value = (name) => {
-    const raw = env[name];
-    return raw === undefined ? null : String(raw).trim();
+    const names = [name];
+    const prefix = 'INPUT_';
+    if (name.startsWith(prefix)) {
+      // Only the input name after INPUT_ is hyphenated/underscored — never
+      // the INPUT_ prefix itself (INPUT_DIFF_MARKDOWN -> INPUT_DIFF-MARKDOWN).
+      const rest = name.slice(prefix.length);
+      names.push(prefix + rest.replace(/_/g, '-'));
+      names.push(prefix + rest.replace(/-/g, '_'));
+    } else {
+      if (name.includes('-')) names.push(name.replace(/-/g, '_'));
+      if (name.includes('_')) names.push(name.replace(/_/g, '-'));
+    }
+    for (const candidate of names) {
+      const raw = env[candidate];
+      if (raw !== undefined) return String(raw).trim();
+    }
+    return null;
   };
   const inAction = env.GITHUB_ACTIONS === 'true';
 
@@ -180,11 +212,31 @@ function applyActionEnv(opts) {
     const badge = value('INPUT_BADGE');
     if (badge) opts.badge = badge;
   }
+  if (!provided.has('baseline')) {
+    const baseline = value('INPUT_BASELINE');
+    if (baseline) opts.baseline = baseline;
+  }
+  if (!provided.has('diffMarkdown')) {
+    const diffMarkdown = value('INPUT_DIFF_MARKDOWN');
+    if (diffMarkdown) opts.diffMarkdown = diffMarkdown;
+  }
+  if (!provided.has('diffJson')) {
+    const diffJson = value('INPUT_DIFF_JSON');
+    if (diffJson) opts.diffJson = diffJson;
+  }
   if (opts.failUnder === null && !provided.has('failUnder')) {
     const failUnder = value('INPUT_FAIL_UNDER');
     if (failUnder !== null) {
       const number = Number(failUnder);
       if (Number.isFinite(number) && number > 0) opts.failUnder = number;
+    }
+  }
+  if (opts.failDelta === null && !provided.has('failDelta')) {
+    const failDelta = value('INPUT_FAIL_DELTA');
+    if (failDelta !== null) {
+      const number = Number(failDelta);
+      // 0 is the action default and means "no threshold", just like fail-under.
+      if (Number.isFinite(number) && number > 0) opts.failDelta = number;
     }
   }
   if (!provided.has('fix')) {
@@ -194,7 +246,14 @@ function applyActionEnv(opts) {
   return opts;
 }
 
-function writeActionOutputs(report, opts) {
+function outputList(value) {
+  if (Array.isArray(value)) return value.map(label).join(',');
+  if (value === null || value === undefined) return '';
+  if (typeof value === 'object') return String(value.length || 0);
+  return String(value);
+}
+
+function writeActionOutputs(report, opts, diff) {
   const file = process.env.GITHUB_OUTPUT;
   if (!file) return;
   const lines = [
@@ -202,6 +261,11 @@ function writeActionOutputs(report, opts) {
     `grade=${report.grade}`,
     `report=${opts.html || opts.markdown || opts.json || ''}`
   ];
+  if (diff) {
+    lines.push(`delta=${diff.delta === undefined || diff.delta === null ? '' : diff.delta}`);
+    lines.push(`fixed=${outputList(diff.fixed)}`);
+    lines.push(`broken=${outputList(diff.broken)}`);
+  }
   try {
     fs.appendFileSync(file, `${lines.join('\n')}\n`, 'utf8');
   } catch (err) {
@@ -234,6 +298,33 @@ function label(item) {
   if (typeof item === 'string') return item;
   if (item && typeof item === 'object') return String(item.path || item.id || item.file || JSON.stringify(item));
   return String(item);
+}
+
+function loadBaseline(file) {
+  const full = path.resolve(file);
+  let text;
+  try {
+    text = fs.readFileSync(full, 'utf8');
+  } catch (err) {
+    throw new Error(`Cannot read baseline file ${file}: ${safeMessage(err)}`);
+  }
+  let report;
+  try {
+    report = JSON.parse(text);
+  } catch (err) {
+    throw new Error(`Invalid JSON in baseline file ${file}: ${safeMessage(err)}`);
+  }
+  if (!report || typeof report !== 'object' || typeof report.score !== 'number' || !Array.isArray(report.checks)) {
+    throw new Error(`Baseline file ${file} is not a RepoDoctor JSON report`);
+  }
+  return report;
+}
+
+function diffApi(api, name) {
+  if (typeof api[name] !== 'function') {
+    throw new Error(`${name} is unavailable — lib/diff.js and lib/report.js must export the diff API`);
+  }
+  return api[name];
 }
 
 async function main() {
@@ -271,13 +362,33 @@ async function main() {
   const report = api.scoreCheckResults(results, ctx);
   const meta = { owner: ctx.owner || undefined, name: ctx.name || undefined };
 
+  let diff = null;
+  if (opts.baseline) {
+    const base = loadBaseline(opts.baseline);
+    try {
+      diff = diffApi(api, 'diffReports')(base, report);
+    } catch (err) {
+      throw new Error(`Failed to compute baseline diff: ${safeMessage(err)}`);
+    }
+  }
+
   if (opts.html) writeOutput(opts.html, api.renderHtml(report, meta));
   if (opts.markdown) writeOutput(opts.markdown, api.renderMarkdown(report, meta));
   if (opts.json) writeOutput(opts.json, `${JSON.stringify(report, null, 2)}\n`);
   if (opts.badge) writeOutput(opts.badge, api.renderBadge(report));
 
+  if (diff && opts.diffMarkdown) {
+    writeOutput(opts.diffMarkdown, diffApi(api, 'renderDiffMarkdown')(diff, meta));
+  }
+  if (diff && opts.diffJson) {
+    writeOutput(opts.diffJson, `${JSON.stringify(diff, null, 2)}\n`);
+  }
+
   if (!opts.quiet) {
     process.stdout.write(`${api.renderTerminal(report, { color: !opts.noColor })}\n`);
+  }
+  if (opts.printDiff && diff) {
+    process.stdout.write(`${diffApi(api, 'renderDiffTerminal')(diff, { color: !opts.noColor })}\n`);
   }
 
   if (opts.fix) {
@@ -297,9 +408,12 @@ async function main() {
     if (errors.length) process.exitCode = 2;
   }
 
-  writeActionOutputs(report, opts);
+  writeActionOutputs(report, opts, diff);
 
   if (opts.failUnder !== null && Number(report.score) < opts.failUnder) {
+    process.exitCode = 1;
+  }
+  if (diff && opts.failDelta !== null && Number(diff.delta) < opts.failDelta) {
     process.exitCode = 1;
   }
 }

@@ -89,8 +89,10 @@ test('--help lists every documented flag and exits 0', () => {
   assert.equal(result.status, 0, result.stderr);
   assert.match(result.stdout, /Usage: repodoctor/);
   for (const flag of [
-    '--html', '--markdown', '--json', '--badge', '--fix', '--fix-dry-run',
-    '--fail-under', '--category', '--token', '--no-color', '--quiet', '--help', '--version'
+    '--html', '--markdown', '--json', '--badge', '--baseline', '--diff-markdown',
+    '--diff-json', '--print-diff', '--fix', '--fix-dry-run',
+    '--fail-under', '--fail-delta', '--category', '--token', '--no-color',
+    '--quiet', '--help', '--version'
   ]) {
     assert.ok(result.stdout.includes(flag), `help is missing ${flag}`);
   }
@@ -99,7 +101,8 @@ test('--help lists every documented flag and exits 0', () => {
 test('--version prints the package version and exits 0', () => {
   const result = run(['--version']);
   assert.equal(result.status, 0, result.stderr);
-  assert.equal(result.stdout.trim(), '1.0.0');
+  const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
+  assert.equal(result.stdout.trim(), pkg.version);
 });
 
 test('bad options fail with exit code 2', () => {
@@ -231,4 +234,141 @@ test('explicit CLI flags override GitHub Action env inputs', (t) => {
   assert.equal(result.status, 0, result.stderr);
   assert.ok(fs.existsSync(cliHtml), 'explicit --html was ignored');
   assert.ok(!fs.existsSync(envHtml), 'INPUT_HTML should not override --html');
+});
+
+// --- baseline comparison -------------------------------------------------
+
+function makeImprovedBaseline(t, dir) {
+  const baseline = path.join(dir, 'baseline.json');
+  const first = run([dir, '-j', baseline, '--quiet'], dir);
+  assert.equal(first.status, 0, first.stderr);
+  assert.ok(fs.existsSync(baseline), 'baseline report was not written');
+  // The fixture deliberately has no CONTRIBUTING guide; adding one flips a
+  // 5-weight check from fail to pass, so the next report scores higher.
+  fs.writeFileSync(path.join(dir, 'CONTRIBUTING.md'), [
+    '# Contributing',
+    '',
+    'Thanks for helping improve this fixture repository.',
+    'Open an issue before sending a pull request so we can discuss the change.',
+    'Run the test suite locally with `npm test` before opening a pull request.'
+  ].join('\n'), 'utf8');
+  return baseline;
+}
+
+test('--baseline writes diff Markdown/JSON and prints the diff with --quiet', (t) => {
+  const dir = makeFixture(t);
+  const baseline = makeImprovedBaseline(t, dir);
+  const diffMd = path.join(dir, 'diff.md');
+  const diffJson = path.join(dir, 'diff.json');
+
+  const result = run([
+    dir,
+    '--baseline', baseline,
+    '--diff-markdown', diffMd,
+    '--diff-json', diffJson,
+    '--print-diff', '--quiet'
+  ], dir);
+
+  assert.equal(result.status, 0, result.stderr);
+  assert.ok(fs.existsSync(diffMd), 'missing diff Markdown');
+  assert.ok(fs.existsSync(diffJson), 'missing diff JSON');
+  assert.ok(fs.readFileSync(diffMd, 'utf8').trim().length > 0, 'diff Markdown is empty');
+
+  const diff = JSON.parse(fs.readFileSync(diffJson, 'utf8'));
+  for (const key of [
+    'base', 'head', 'delta', 'gradeDelta', 'categories',
+    'fixed', 'broken', 'changed', 'unchanged', 'summary'
+  ]) {
+    assert.ok(key in diff, `diff is missing ${key}`);
+  }
+  assert.equal(typeof diff.delta, 'number');
+  assert.ok(diff.delta > 0, `expected an improvement, got delta ${diff.delta}`);
+  assert.ok(result.stdout.trim().length > 0, '--print-diff with --quiet should print the diff alone');
+});
+
+test('--baseline keeps the normal report outputs', (t) => {
+  const dir = makeFixture(t);
+  const baseline = makeImprovedBaseline(t, dir);
+  const html = path.join(dir, 'report.html');
+  const json = path.join(dir, 'report.json');
+  const result = run([dir, '--baseline', baseline, '-o', html, '-j', json, '--quiet'], dir);
+  assert.equal(result.status, 0, result.stderr);
+  assert.ok(fs.existsSync(html), 'normal HTML output was skipped');
+  assert.ok(fs.existsSync(json), 'normal JSON output was skipped');
+});
+
+test('--fail-delta above the improvement exits 1', (t) => {
+  const dir = makeFixture(t);
+  const baseline = makeImprovedBaseline(t, dir);
+  const result = run([dir, '--baseline', baseline, '--fail-delta', '100', '--quiet'], dir);
+  assert.equal(result.status, 1, result.stderr);
+});
+
+test('--fail-delta at or below the improvement exits 0', (t) => {
+  const dir = makeFixture(t);
+  const baseline = makeImprovedBaseline(t, dir);
+  const result = run([dir, '--baseline', baseline, '--fail-delta', '1', '--quiet'], dir);
+  assert.equal(result.status, 0, result.stderr);
+});
+
+test('bad and missing baseline files exit 2 with a clear message', (t) => {
+  const dir = makeFixture(t);
+  const missing = path.join(dir, 'no-such-baseline.json');
+  const result = run([dir, '--baseline', missing, '--quiet'], dir);
+  assert.equal(result.status, 2);
+  assert.match(result.stderr, /baseline/i);
+
+  const malformed = path.join(dir, 'malformed.json');
+  fs.writeFileSync(malformed, '{ this is not JSON', 'utf8');
+  const badJson = run([dir, '--baseline', malformed, '--quiet'], dir);
+  assert.equal(badJson.status, 2);
+  assert.match(badJson.stderr, /baseline/i);
+
+  const wrongShape = path.join(dir, 'wrong-shape.json');
+  fs.writeFileSync(wrongShape, '{"score": 42}', 'utf8');
+  const badReport = run([dir, '--baseline', wrongShape, '--quiet'], dir);
+  assert.equal(badReport.status, 2);
+  assert.match(badReport.stderr, /baseline/i);
+});
+
+test('Action baseline inputs map through hyphen/underscore names and write delta', (t) => {
+  const dir = makeFixture(t);
+  const baseline = makeImprovedBaseline(t, dir);
+  const diffMd = path.join(dir, 'action-diff.md');
+  const diffJson = path.join(dir, 'action-diff.json');
+  const outputs = path.join(dir, 'github-output.txt');
+
+  const result = run(['--quiet', '--no-color'], dir, {
+    GITHUB_ACTIONS: 'true',
+    INPUT_REPO: '',
+    INPUT_PATH: dir,
+    INPUT_TOKEN: '',
+    INPUT_BASELINE: baseline,
+    'INPUT_DIFF-MARKDOWN': diffMd,
+    INPUT_DIFF_JSON: diffJson,
+    INPUT_FAIL_DELTA: '0',
+    GITHUB_OUTPUT: outputs
+  });
+
+  assert.equal(result.status, 0, result.stderr);
+  assert.ok(fs.existsSync(diffMd), 'hyphenated INPUT_DIFF-MARKDOWN was ignored');
+  assert.ok(fs.existsSync(diffJson), 'underscored INPUT_DIFF_JSON was ignored');
+  const written = fs.readFileSync(outputs, 'utf8');
+  assert.match(written, /^delta=-?\d+(?:\.\d+)?$/m);
+  assert.match(written, /^fixed=/m);
+  assert.match(written, /^broken=/m);
+});
+
+test('explicit --baseline overrides INPUT_BASELINE', (t) => {
+  const dir = makeFixture(t);
+  const baseline = path.join(dir, 'good-baseline.json');
+  const first = run([dir, '-j', baseline, '--quiet'], dir);
+  assert.equal(first.status, 0, first.stderr);
+  fs.writeFileSync(path.join(dir, 'CONTRIBUTING.md'), '# Contributing\n\nRun npm test before opening a pull request.\n', 'utf8');
+  const diffJson = path.join(dir, 'override-diff.json');
+  const result = run([dir, '--baseline', baseline, '--diff-json', diffJson, '--quiet'], dir, {
+    INPUT_BASELINE: path.join(dir, 'does-not-exist.json')
+  });
+  assert.equal(result.status, 0, result.stderr);
+  assert.ok(fs.existsSync(diffJson), 'explicit --baseline did not override INPUT_BASELINE');
 });

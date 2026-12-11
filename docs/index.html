@@ -136,6 +136,18 @@ pre.code .s{color:#e3b341}
 .tip{color:var(--dim);font-size:13px;margin:14px 0 0}
 .tip code,.faq code{font-family:var(--mono);font-size:.92em;color:var(--mint-hi);background:rgba(46,160,67,.09);border:1px solid var(--line);border-radius:5px;padding:1px 5px}
 
+/* baseline diff card */
+.diff-card{display:grid;grid-template-columns:1.1fr .9fr;gap:30px;align-items:center;border:1px solid var(--line2);border-radius:20px;padding:32px 34px;background:linear-gradient(115deg,rgba(46,160,67,.12),rgba(14,26,21,.94) 65%)}
+.diff-title{font-size:clamp(22px,3vw,30px);letter-spacing:-.03em;line-height:1.2;margin:10px 0 0;font-weight:800}
+.diff-copy p{color:var(--muted);font-size:15px;margin:12px 0 18px;max-width:520px}
+.diff-copy .cmd{margin-bottom:10px}
+.diff-demo{display:grid;justify-items:center;gap:14px;text-align:center}
+.diff-pill{display:inline-flex;align-items:center;gap:14px;background:#0b1611;border:1px solid var(--line2);border-radius:999px;padding:12px 20px;font-family:var(--mono)}
+.diff-pill .icon{width:20px;height:20px;color:var(--mint)}
+.pill-before{color:var(--amber);font-size:17px;font-weight:700}
+.pill-after{color:var(--mint-hi);font-size:17px;font-weight:800}
+.diff-note{color:var(--dim);font-size:12.5px;margin:0}
+
 /* cta */
 .cta{display:grid;grid-template-columns:1fr auto;gap:26px;align-items:center;border:1px solid var(--line2);border-radius:20px;padding:32px 34px;background:linear-gradient(115deg,rgba(46,160,67,.17),rgba(14,26,21,.94) 65%)}
 .cta h3{font-size:26px;letter-spacing:-.025em;margin:0 0 8px}
@@ -167,6 +179,7 @@ footer{padding:46px 0 60px;color:var(--dim);font-size:13px}
   .nav{display:none}
   .stats{grid-template-columns:repeat(2,1fr)}
   .code-wrap{grid-template-columns:1fr}
+  .diff-card{grid-template-columns:1fr}
   .cta{grid-template-columns:1fr}
   .frame iframe{height:440px}
 }
@@ -177,6 +190,7 @@ footer{padding:46px 0 60px;color:var(--dim);font-size:13px}
   .stat b{font-size:26px}
   section{padding:60px 0}
   .cta{padding:24px 20px}
+  .diff-card{padding:24px 20px}
   .cta h3{font-size:22px}
   .foot-links{margin-left:0}
 }
@@ -231,7 +245,7 @@ footer{padding:46px 0 60px;color:var(--dim);font-size:13px}
         <a class="btn btn-ghost" href="#checks">See what it checks</a>
       </div>
       <div class="install">
-        <div class="cmd"><span class="prompt">$</span><code>npm i -g repo-doctor</code><button class="copy" type="button" data-copy="npm i -g repo-doctor">Copy</button></div>
+        <div class="cmd"><span class="prompt">$</span><code>npx github:Feynman-13/repo-doctor</code><button class="copy" type="button" data-copy="npx github:Feynman-13/repo-doctor">Copy</button></div>
         <div class="cmd"><span class="prompt">$</span><code>repodoctor . -o report.html</code><button class="copy" type="button" data-copy="repodoctor . -o report.html">Copy</button></div>
       </div>
     </div>
@@ -357,6 +371,25 @@ footer{padding:46px 0 60px;color:var(--dim);font-size:13px}
   </div>
 </section>
 
+<section id="diff">
+  <div class="wrap">
+    <div class="diff-card">
+      <div class="diff-copy">
+        <span class="kicker">Compare before / after</span>
+        <h2 class="diff-title">Prove your changes helped.</h2>
+        <p>Save a baseline on main, then diff your branch against it. See the score move and exactly which checks got fixed or broken — with a CI gate on the score delta.</p>
+        <div class="cmd"><span class="prompt">$</span><code>repodoctor . -j baseline.json --quiet</code><button class="copy" type="button" data-copy="repodoctor . -j baseline.json --quiet">Copy</button></div>
+        <div class="cmd"><span class="prompt">$</span><code>repodoctor . --baseline baseline.json --diff-markdown diff.md --print-diff</code><button class="copy" type="button" data-copy="repodoctor . --baseline baseline.json --diff-markdown diff.md --print-diff">Copy</button></div>
+      </div>
+      <div class="diff-demo">
+        <span class="example-tag">◆ Example — illustration only</span>
+        <div class="diff-pill"><span class="pill-before">D 71</span><svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg><span class="pill-after">B 86</span></div>
+        <p class="diff-note">Score +15 · 3 fixed · 0 broken</p>
+      </div>
+    </div>
+  </div>
+</section>
+
 <section id="action">
   <div class="wrap">
     <div class="sec-head">
@@ -385,7 +418,7 @@ footer{padding:46px 0 60px;color:var(--dim);font-size:13px}
       <div class="code-card">
         <div class="code-top"><svg class="icon" aria-hidden="true"><use href="#i-terminal"/></svg> From your terminal</div>
 <pre class="code"><code><span class="c"># install, once</span>
-npm i -g repo-doctor
+npx github:Feynman-13/repo-doctor
 
 <span class="c"># check this clone, write every format</span>
 repodoctor . -o report.html -m report.md \

@@ -68,7 +68,7 @@
   <rect x="368" y="252" width="404" height="52" rx="26" fill="#0f211b" stroke="#2ea043" stroke-opacity="0.6" stroke-width="1.5"/>
   <circle cx="399" cy="278" r="9" fill="none" stroke="#56d364" stroke-width="2.5"/>
   <path d="M395 278 h8 M399 274 v8" stroke="#56d364" stroke-width="2" stroke-linecap="round"/>
-  <text x="420" y="286" font-family="Consolas, SFMono-Regular, Menlo, monospace" font-size="21" fill="#d6f5de">npm i -g repo-doctor</text>
+  <text x="420" y="286" font-family="Consolas, SFMono-Regular, Menlo, monospace" font-size="21" fill="#d6f5de">npx github:Feynman-13/repo-doctor</text>
 
   <!-- feature caption -->
   <text x="370" y="342" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="17" letter-spacing="1.2" fill="#6f9c80">28 CHECKS  ·  7 CATEGORIES  ·  ZERO RUNTIME DEPENDENCIES</text>

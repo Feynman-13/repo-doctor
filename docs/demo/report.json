@@ -1,5 +1,5 @@
 {
-  "score": 93,
+  "score": 96,
   "grade": "A",
   "categories": [
     {
@@ -9,12 +9,12 @@
     },
     {
       "name": "automation",
-      "score": 77,
+      "score": 100,
       "weight": 27
     },
     {
       "name": "testing",
-      "score": 94,
+      "score": 100,
       "weight": 21
     },
     {
@@ -24,12 +24,12 @@
     },
     {
       "name": "security",
-      "score": 87,
+      "score": 100,
       "weight": 12
     },
     {
       "name": "activity",
-      "score": 0,
+      "score": 55,
       "weight": 15
     },
     {
@@ -46,9 +46,9 @@
       "weight": 10,
       "severity": "high",
       "status": "pass",
-      "detail": "README has heading, install and usage signals (9028 chars).",
+      "detail": "README has heading, install and usage signals (12599 chars).",
       "value": {
-        "chars": 9028,
+        "chars": 12599,
         "heading": true,
         "install": true,
         "usage": true
@@ -111,8 +111,8 @@
       "weight": 3,
       "severity": "low",
       "status": "pass",
-      "detail": "Documentation directory has 11 file(s).",
-      "value": 11
+      "detail": "Documentation directory has 13 file(s).",
+      "value": 13
     },
     {
       "id": "badges",
@@ -160,13 +160,9 @@
       "category": "automation",
       "weight": 5,
       "severity": "medium",
-      "status": "fail",
-      "detail": "No releases or tags published.",
-      "value": 0,
-      "fix": {
-        "title": "Create a first tag",
-        "command": "git tag v1.0.0 && git push --tags"
-      }
+      "status": "pass",
+      "detail": "2 release(s) or tag(s) found.",
+      "value": 2
     },
     {
       "id": "dependabot",
@@ -185,8 +181,8 @@
       "weight": 8,
       "severity": "high",
       "status": "pass",
-      "detail": "Test directory has 3 file(s).",
-      "value": 3
+      "detail": "Test directory has 4 file(s).",
+      "value": 4
     },
     {
       "id": "test_script",
@@ -195,8 +191,8 @@
       "weight": 6,
       "severity": "medium",
       "status": "pass",
-      "detail": "test script: node --test tests/core.test.js tests/output.test.js tests/cli.test.js",
-      "value": "node --test tests/core.test.js tests/output.test.js tests/cli.test.js"
+      "detail": "test script: node --test tests/core.test.js tests/output.test.js tests/cli.test.js tests/diff.test.js",
+      "value": "node --test tests/core.test.js tests/output.test.js tests/cli.test.js tests/diff.test.js"
     },
     {
       "id": "coverage_config",
@@ -204,12 +200,12 @@
       "category": "testing",
       "weight": 3,
       "severity": "low",
-      "status": "warn",
-      "detail": "No coverage configuration detected.",
-      "value": false,
-      "fix": {
-        "title": "Add coverage script",
-        "command": "npm i -D c8 && npm pkg set scripts.coverage=\"c8 node --test tests/\""
+      "status": "pass",
+      "detail": "Coverage configuration detected.",
+      "value": {
+        "hasConfig": false,
+        "scriptSignal": true,
+        "depSignal": false
       }
     },
     {
@@ -219,8 +215,8 @@
       "weight": 4,
       "severity": "medium",
       "status": "pass",
-      "detail": "3 test file(s) for 9 source file(s).",
-      "value": 0.333
+      "detail": "4 test file(s) for 10 source file(s).",
+      "value": 0.4
     },
     {
       "id": "lockfile",
@@ -268,15 +264,9 @@
       "category": "security",
       "weight": 4,
       "severity": "medium",
-      "status": "warn",
-      "detail": ".gitignore misses: dist/build.",
-      "value": [
-        "dist/build"
-      ],
-      "fix": {
-        "title": "Update .gitignore",
-        "command": "printf \".env\\nnode_modules\\ndist\\nbuild\\n\" >> .gitignore"
-      }
+      "status": "pass",
+      "detail": ".gitignore covers .env, node_modules and build output.",
+      "value": true
     },
     {
       "id": "activity",
@@ -284,9 +274,9 @@
       "category": "activity",
       "weight": 6,
       "severity": "medium",
-      "status": "skip",
-      "detail": "No commits with valid dates.",
-      "value": null
+      "status": "pass",
+      "detail": "Newest commit is 0 day(s) old.",
+      "value": 0
     },
     {
       "id": "bus_factor",
@@ -294,9 +284,13 @@
       "category": "activity",
       "weight": 5,
       "severity": "medium",
-      "status": "skip",
-      "detail": "No commit authors available.",
-      "value": null
+      "status": "fail",
+      "detail": "Only 1 commit author.",
+      "value": 1,
+      "fix": {
+        "title": "Invite contributors",
+        "url": "https://docs.github.com/en/communities/setting-up-your-project-for-healthy-contributions/setting-guidelines-for-repository-contributors"
+      }
     },
     {
       "id": "issue_health",
@@ -328,7 +322,7 @@
       "weight": 2,
       "severity": "low",
       "status": "pass",
-      "detail": "0 TODO/FIXME marker(s) in 4117 lines.",
+      "detail": "0 TODO/FIXME marker(s) in 5148 lines.",
       "value": 0
     },
     {
@@ -344,43 +338,23 @@
   ],
   "recommendations": [
     {
-      "id": "releases",
-      "title": "At least one release or tag exists",
-      "detail": "No releases or tags published.",
+      "id": "bus_factor",
+      "title": "Multiple contributors",
+      "detail": "Only 1 commit author.",
       "impact": 5,
       "fix": {
-        "title": "Create a first tag",
-        "command": "git tag v1.0.0 && git push --tags"
-      }
-    },
-    {
-      "id": "gitignore_env",
-      "title": ".gitignore covers common artifacts",
-      "detail": ".gitignore misses: dist/build.",
-      "impact": 1.6,
-      "fix": {
-        "title": "Update .gitignore",
-        "command": "printf \".env\\nnode_modules\\ndist\\nbuild\\n\" >> .gitignore"
-      }
-    },
-    {
-      "id": "coverage_config",
-      "title": "Coverage tooling is configured",
-      "detail": "No coverage configuration detected.",
-      "impact": 1.2,
-      "fix": {
-        "title": "Add coverage script",
-        "command": "npm i -D c8 && npm pkg set scripts.coverage=\"c8 node --test tests/\""
+        "title": "Invite contributors",
+        "url": "https://docs.github.com/en/communities/setting-up-your-project-for-healthy-contributions/setting-guidelines-for-repository-contributors"
       }
     }
   ],
   "meta": {
-    "generatedAt": "2026-12-11T17:39:57.996Z",
+    "generatedAt": "2026-12-11T17:48:23.742Z",
     "source": "local",
     "name": "repo-doctor",
     "owner": "Feynman-13",
-    "durationMs": 282,
+    "durationMs": 298,
     "checksTotal": 28,
-    "checksRun": 24
+    "checksRun": 26
   }
 }

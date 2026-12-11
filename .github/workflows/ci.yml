@@ -30,11 +30,18 @@ jobs:
         run: npm ci
 
       - name: Run tests
-        run: node --test tests/core.test.js tests/output.test.js tests/cli.test.js
+        run: node --test tests/core.test.js tests/output.test.js tests/cli.test.js tests/diff.test.js
 
       - name: Check up this repository
         run: node bin/repodoctor.js . -j report.json -b docs/assets/badge-live.svg
         continue-on-error: false
+
+      - name: 'Demo: baseline diff'
+        if: matrix.node == '20'
+        run: |
+          node bin/repodoctor.js . -j baseline.json --quiet
+          node bin/repodoctor.js . --baseline baseline.json --diff-markdown diff.md --quiet
+          cat diff.md >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload checkup artifacts
         if: always()

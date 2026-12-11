@@ -1,0 +1,63 @@
+{
+  "base": {
+    "score": 90,
+    "grade": "A",
+    "generatedAt": "2026-12-11T17:46:16.382Z"
+  },
+  "head": {
+    "score": 90,
+    "grade": "A",
+    "generatedAt": "2026-12-11T17:46:16.764Z"
+  },
+  "delta": 0,
+  "gradeDelta": "A → A (+0 grades)",
+  "categories": [
+    {
+      "name": "docs",
+      "baseScore": 100,
+      "headScore": 100,
+      "delta": 0
+    },
+    {
+      "name": "automation",
+      "baseScore": 77,
+      "headScore": 77,
+      "delta": 0
+    },
+    {
+      "name": "testing",
+      "baseScore": 94,
+      "headScore": 94,
+      "delta": 0
+    },
+    {
+      "name": "dependencies",
+      "baseScore": 100,
+      "headScore": 100,
+      "delta": 0
+    },
+    {
+      "name": "security",
+      "baseScore": 87,
+      "headScore": 87,
+      "delta": 0
+    },
+    {
+      "name": "activity",
+      "baseScore": 55,
+      "headScore": 55,
+      "delta": 0
+    },
+    {
+      "name": "hygiene",
+      "baseScore": 100,
+      "headScore": 100,
+      "delta": 0
+    }
+  ],
+  "fixed": [],
+  "broken": [],
+  "changed": [],
+  "unchanged": 28,
+  "summary": "Score unchanged (A → A): fixed 0 checks, broke 0."
+}

@@ -9,6 +9,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 Nothing yet.
 
+## [1.1.0] - 2026-12-12
+
+Adds baseline comparison so you can see exactly what a change improved or regressed between two runs. See [issue #2](https://github.com/Feynman-13/repo-doctor/issues/2).
+
+### Added
+
+- **Baseline diff:** compare the current run with a saved JSON report — score and grade deltas, per-category deltas, and the checks that were fixed, broken, changed, or unchanged. The diff compares runs; it is not a new check.
+- **New CLI flags:** `--baseline <file.json>` loads a saved report, `--diff-markdown <file>` and `--diff-json <file>` write the diff, `--print-diff` prints the Markdown diff to stdout, and `--fail-delta N` fails a build when the score improvement is below `N` points.
+- **New Action inputs:** `baseline`, `diff-markdown`, `diff-json`, and `fail-delta`.
+- **New Action outputs:** `delta`, `fixed`, and `broken`.
+
 ## [1.0.0] - 2026-12-12
 
 First public release. RepoDoctor checks any Git repository in one command and returns an honest, actionable health report.
@@ -32,5 +43,6 @@ First public release. RepoDoctor checks any Git repository in one command and re
 - **activity (3):** `activity` (6), `bus_factor` (5), `issue_health` (4).
 - **hygiene (3):** `large_files` (3), `todo_density` (2), `editorconfig` (2).
 
-[Unreleased]: https://github.com/Feynman-13/repo-doctor/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/Feynman-13/repo-doctor/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/Feynman-13/repo-doctor/releases/tag/v1.1.0
 [1.0.0]: https://github.com/Feynman-13/repo-doctor/releases/tag/v1.0.0
