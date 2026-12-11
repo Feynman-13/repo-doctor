@@ -2,7 +2,7 @@
 
 > **Give any repository a checkup in one command.**
 
-[![release](https://img.shields.io/badge/release-v1.6.0-blue)](https://github.com/Feynman-13/repo-doctor/releases/latest)
+[![release](https://img.shields.io/badge/release-v1.7.0-blue)](https://github.com/Feynman-13/repo-doctor/releases/latest)
 [![Node](https://img.shields.io/badge/node-%3E%3D18-green)](https://nodejs.org/)
 [![license](https://img.shields.io/badge/license-MIT-yellow)](LICENSE)
 [![CI](https://img.shields.io/badge/CI-workflow-blue)](https://github.com/Feynman-13/repo-doctor/actions/workflows/ci.yml)
@@ -82,6 +82,39 @@ git clone https://github.com/Feynman-13/repo-doctor.git
 cd repo-doctor
 node bin/repodoctor.js . -o report.html
 ```
+
+## Configure checks
+
+RepoDoctor reads `.repodoctor.json` from the target directory, or the `repodoctor` field in `package.json` if that file is absent:
+
+```json
+{
+  "failUnder": 80,
+  "ignore": ["bus_factor"],
+  "weights": { "license": 12 }
+}
+```
+
+The same settings can live in `package.json` instead:
+
+```json
+{
+  "name": "my-repo",
+  "repodoctor": {
+    "failUnder": 80,
+    "ignore": ["bus_factor"],
+    "weights": { "license": 12 }
+  }
+}
+```
+
+Pass `--config <file>` to use an explicit file instead:
+
+```sh
+npx repodoctor@latest . --config path/to/custom.json
+```
+
+All keys are optional. `failUnder` / `fail-under` and `failDelta` / `fail-delta` are numbers that set the default `--fail-under` and `--fail-delta` thresholds; `ignore` is an array of check ids (ignored ids are reported as `skip`, not removed from the report); `weights` maps check ids to positive numbers. CLI flags win over config values. Configuration applies to local workspace checkups only — GitHub API mode is unchanged.
 
 ## Example output
 

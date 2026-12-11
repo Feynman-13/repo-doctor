@@ -124,6 +124,10 @@ CLI flags: `repodoctor [path|owner/repo] [-o report.html] [-m report.md] [-j dat
 
 `--sarif <path>` — write SARIF 2.1.0 results for all checks (fail=error, warn=warning, others=none), no default output.
 
+`--config <file>` — load an explicit local config file instead of the default `.repodoctor.json` (or the `repodoctor` object in `package.json` when that file is absent). Local checkups read config from the target directory; CLI flags take precedence over config values; GitHub API mode is unaffected.
+
+Local config schema (all keys optional): `failUnder` / `fail-under` (number, default for `--fail-under`), `failDelta` / `fail-delta` (number, default for `--fail-delta`), `ignore` (array of check ids; ignored ids are reported as `skip`, not removed), `weights` (object mapping check ids to positive numbers). Example: `{ "failUnder": 80, "ignore": ["bus_factor"], "weights": { "license": 12 } }`.
+
 `init [--force]` bootstraps the current directory only (never git history): writes `.github/workflows/repodoctor.yml` (push/PR on main/master, checkout@v4, setup-node@v4 Node 22, checkup with HTML/JSON/MD outputs and `--no-color`, baseline comparison only when `docs/baseline.json` is absent, upload-artifact@v4) and inserts a RepoDoctor badge + `Checkup: npx repodoctor@latest .` line after the first README heading if no badge exists; skips existing files unless `--force`, prints actions, exits 2 on unexpected args.
 
 ## Browser build + web (docs/, scripts/build-browser.js)

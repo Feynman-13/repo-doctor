@@ -9,6 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 Nothing yet.
 
+## [1.7.0] - 2026-12-12
+
+Repositories can tune their own checkup without forking RepoDoctor.
+
+### Added
+
+- Local configuration via `.repodoctor.json`, the `repodoctor` field in `package.json`, or `--config <file>` (ignore checks, override weights, and set default thresholds). Ignored checks are reported as `skip`; CLI flags and action inputs take precedence.
+
 ## [1.6.0] - 2026-12-12
 
 RepoDoctor results can now be consumed by code-scanning tooling.

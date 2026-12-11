@@ -3,6 +3,7 @@
 
 const fs = require('fs');
 const path = require('path');
+const { loadConfig, applyConfig } = require('../lib/config');
 
 const VERSION = (() => {
   try {
@@ -34,6 +35,7 @@ const HELP = [
   '  --fix-dry-run           Preview fixes for the local target (implies --fix .)',
   '  --fail-under N          Exit 1 when the score is below N',
   '  --fail-delta N          Exit 1 when the score improvement is below N',
+  '  --config <file>         Load JSON config for local checks',
   '  --category a,b          Score/show only these categories (docs,automation,',
   '                          testing,dependencies,security,activity,hygiene)',
   '  --token T               GitHub token for API calls (never printed)',
@@ -55,7 +57,8 @@ const VALUE_FLAGS = new Map([
   ['--sarif', 'sarif'],
   ['--baseline', 'baseline'],
   ['--diff-markdown', 'diffMarkdown'], ['--diff-json', 'diffJson'],
-  ['--fix', 'fix'], ['--fail-under', 'failUnder'], ['--fail-delta', 'failDelta'],
+  ['--fix', 'fix'], ['--config', 'config'],
+  ['--fail-under', 'failUnder'], ['--fail-delta', 'failDelta'],
   ['--category', 'categories'], ['--token', 'token']
 ]);
 
@@ -90,6 +93,7 @@ function parseArgs(argv) {
     printDiff: false,
     fix: null,
     fixDryRun: false,
+    config: null,
     failUnder: null,
     failDelta: null,
     categories: null,
@@ -249,6 +253,10 @@ function applyActionEnv(opts) {
   if (!provided.has('fix')) {
     const fix = value('INPUT_FIX');
     if (fix) opts.fix = fix;
+  }
+  if (!provided.has('config')) {
+    const config = value('INPUT_CONFIG');
+    if (config) opts.config = config;
   }
   return opts;
 }
@@ -503,11 +511,30 @@ async function main() {
 
   const allResults = api.runChecks(ctx);
   let results = allResults;
+  // Configuration is a workspace-only feature: GitHub API mode keeps the
+  // global defaults even when the remote repository carries a config file.
+  let config = null;
+  if (ctx && ctx.source === 'local') {
+    const localDir = ctx.path || resolveTarget(opts.target).path;
+    if (localDir) {
+      config = loadConfig(localDir, opts.config ? path.resolve(opts.config) : null);
+      results = applyConfig(results, config);
+    }
+  }
   if (opts.categories) {
     const selected = new Set(opts.categories);
-    results = allResults.filter((result) => selected.has(String(result.category).toLowerCase()));
+    results = results.filter((result) => selected.has(String(result.category).toLowerCase()));
     if (!results.length) {
       throw new Error(`No checks matched category: ${opts.categories.join(', ')}`);
+    }
+  }
+  if (config) {
+    const provided = opts.provided || new Set();
+    if (!provided.has('failUnder') && opts.failUnder === null && config.failUnder > 0) {
+      opts.failUnder = config.failUnder;
+    }
+    if (!provided.has('failDelta') && opts.failDelta === null && config.failDelta > 0) {
+      opts.failDelta = config.failDelta;
     }
   }
   const report = api.scoreCheckResults(results, ctx);
