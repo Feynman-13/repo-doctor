@@ -7,6 +7,8 @@
 [![license](https://img.shields.io/badge/license-MIT-yellow)](LICENSE)
 [![CI](https://img.shields.io/badge/CI-workflow-blue)](https://github.com/Feynman-13/repo-doctor/actions/workflows/ci.yml)
 
+[中文文档](README.zh-CN.md) · [在线体检 / Online checker](https://feynman-13.github.io/repo-doctor/online.html)
+
 RepoDoctor gives any Git repository an honest health report: **36 weighted checks across 7 categories**, rolled into a single **0–100 score** and an **A–F grade**. Every warning and failure comes with the exact file to add or command to run, so you can fix what matters instead of guessing.
 
 It has zero runtime dependencies, runs fully offline on any local clone, and can also check any public GitHub repository by name.

@@ -7,7 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-Nothing yet.
+### Added
+
+- Chinese README (`README.zh-CN.md`) with a full translation of the documentation, linked from the top of `README.md`.
 
 ## [1.7.0] - 2026-12-12
 
